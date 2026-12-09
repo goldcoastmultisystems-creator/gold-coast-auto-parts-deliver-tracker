@@ -7,7 +7,8 @@
     { file: 'index.html', icon: '🚚', label: 'Delivery Board', title: 'Delivery Status Board', sub: 'Today’s stops and drivers' },
     { file: 'sales-routes.html', icon: '🧾', label: 'Sales Routes', title: 'Sales Representative Routes', sub: 'Today’s visits' },
     { file: 'inventory.html', icon: '📦', label: 'Inventory', title: 'Inventory Management', sub: 'Stock levels and prices' },
-    { file: 'returns-refunds.html', icon: '↩', label: 'Cancellations & Returns', title: 'Cancellations, Returns & Refunds', sub: 'Cancelled orders, returns and refunds' }
+    { file: 'returns-refunds.html', icon: '↩', label: 'Cancellations & Returns', title: 'Cancellations, Returns & Refunds', sub: 'Cancelled orders, returns and refunds' },
+    { file: 'invoices.html', icon: '💵', label: 'Invoices', title: 'Invoices', sub: 'Zoho invoices: deposited, cancelled or not yet paid', money: true }
   ];
   var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   if (here === '' || here.indexOf('.') === -1) here = 'index.html';
@@ -15,13 +16,13 @@
   if (!page) return;
 
   /* which group a moved header button belongs to, by what it calls */
-  var PRIMARY = /startNewList|openNewCase/;
+  var PRIMARY = /startNewList|openNewCase|refreshInvoices/;
   var GROUPS = [
     { id: 'tools', label: 'Parts & Money', re: /openZohoOrders|openPartsList|openPartsToPurchase|openReturnsModal|openChecksModal/ },
     { id: 'help', label: 'Help', re: /openAssistantModal|openTraining/ },
     { id: 'admin', label: 'Admin', re: /openTeamModal/ }
   ];
-  var ICONS = { openHistory: '🕘', shareList: '↗', printReport: '📊', openPartsList: '📋', openPartsToPurchase: '🛒', downloadCasesCsv: '⬇', openChecklist: '✅' };
+  var ICONS = { openHistory: '🕘', shareList: '↗', printReport: '📊', openPartsList: '📋', openPartsToPurchase: '🛒', downloadCasesCsv: '⬇', downloadInvoicesCsv: '⬇', openChecklist: '✅' };
   var LINK_OR_LOGOUT = /location\.href|goToCases\(|doLogout/;
 
   var CSS =
@@ -134,6 +135,7 @@
     var ws = document.createElement('div');
     PAGES.forEach(function(p) {
       if (salesOnly && p.file === 'index.html') return;
+      if (p.money && !(s.type === 'owner' || s.isAdmin || s.role === 'Dispatcher')) return;   // invoices: owner, admins and dispatchers only
       var a = document.createElement('a'); a.className = 'side-item' + (p.file === here ? ' active' : ''); a.href = p.file;
       a.innerHTML = '<span class="ico">' + p.icon + '</span><span>' + esc(p.label) + '</span>';
       ws.appendChild(a);

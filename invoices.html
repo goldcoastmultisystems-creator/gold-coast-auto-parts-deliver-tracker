@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Gold Coast Auto Parts — Invoices</title>
+<link rel="icon" type="image/png" href="./favicon.png">
+<link rel="apple-touch-icon" href="./favicon.png">
+<script src="safe-store.js"></script>
+<script src="theme.js"></script>
+<script src="i18n.js"></script>
+<style>
+:root {
+  color-scheme: dark;
+  --void: #07070a;
+  --glass: rgba(255,255,255,0.045);
+  --glass-border: rgba(255,255,255,0.10); --glass-border-gold: rgba(212,164,65,0.45);
+  --gold: #d4a441; --gold-2: #f2d38a; --gold-ink: #1a1305;
+  --green: #34d399; --red: #f87171; --amber: #fbbf24; --blue: #60a5fa;
+  --text: #f3f1ec; --text-soft: #a39d94;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(ellipse 900px 700px at 15% 0%, rgba(212,164,65,0.18), transparent 60%), var(--void); color: var(--text); min-height: 100vh; }
+header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--glass-border-gold); background: rgba(10,9,6,0.8); }
+header .brand { display: flex; align-items: center; gap: 12px; }
+header img { height: 34px; }
+header h1 { font-size: 15px; margin: 0; }
+header .sub { font-size: 11.5px; color: var(--gold-2); }
+.hdr-btn { background: var(--glass); border: 1px solid var(--glass-border); color: #fff; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.hdr-btn:hover { background: rgba(212,164,65,0.16); border-color: var(--glass-border-gold); }
+.hdr-btn.primary { background: linear-gradient(135deg, var(--gold), #b9862a); color: var(--gold-ink); border-color: transparent; }
+main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.stat { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px; text-align: center; color: inherit; font: inherit; cursor: pointer; }
+.stat:hover { border-color: var(--glass-border-gold); }
+.stat .num { font-size: 22px; font-weight: 800; }
+.stat .lbl { font-size: 11px; color: var(--text-soft); text-transform: uppercase; letter-spacing: .4px; margin-top: 2px; }
+.stat.alert { border-color: rgba(248,113,113,0.5); }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.controls input[type=search] { flex: 1 1 260px; border: 1px solid var(--glass-border); border-radius: 10px; padding: 10px 12px; font-size: 14px; background: rgba(255,255,255,0.06); color: var(--text); }
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--glass-border); border-radius: 10px; overflow: hidden; }
+.seg button { background: transparent; border: none; color: var(--text-soft); padding: 9px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.seg button.active { background: rgba(212,164,65,0.22); color: var(--gold-2); }
+.meta { font-size: 12px; color: var(--text-soft); margin-bottom: 8px; }
+.notice { background: rgba(251,191,36,0.12); border: 1px solid rgba(251,191,36,0.4); color: var(--amber); border-radius: 10px; padding: 12px 14px; font-size: 13px; margin-bottom: 12px; }
+.btn { border: none; border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-gold { background: linear-gradient(135deg, var(--gold), #b9862a); color: var(--gold-ink); }
+.btn-navy { background: rgba(255,255,255,0.06); border: 1px solid var(--glass-border-gold); color: var(--gold-2); }
+.btn-navy:hover { background: rgba(212,164,65,0.14); }
+.btn-ghost { background: transparent; border: 1px solid var(--glass-border); color: var(--text-soft); }
+.btn-ghost:hover { border-color: rgba(255,255,255,0.25); color: var(--text); }
+.btn-red { background: rgba(248,113,113,0.14); border: 1px solid rgba(248,113,113,0.55); color: var(--red); }
+.btn-green { background: rgba(52,211,153,0.14); border: 1px solid rgba(52,211,153,0.55); color: var(--green); }
+.btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
+.pill { display: inline-block; border-radius: 99px; padding: 2px 9px; font-size: 11px; font-weight: 800; white-space: nowrap; border: 1px solid currentColor; }
+.hist-empty { font-size: 12.5px; color: var(--text-soft); font-style: italic; padding: 10px 4px; }
+.team-row { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--glass-border); flex-wrap: wrap; }
+.team-row .tname { font-weight: 700; color: var(--text); font-size: 13.5px; }
+.chat-msg { font-size: 12.5px; padding: 4px 0px; display: flex; gap: 6px; }
+.chat-msg.ai { background: rgba(212,164,65,0.08); border: 1px solid rgba(212,164,65,0.2); border-radius: 7px; padding: 5px 8px; margin: 2px 0; }
+.chat-msg .who { font-weight: 700; color: var(--gold-2); white-space: nowrap; }
+.chat-input-row { display: flex; gap: 6px; }
+.chat-input-row input { flex: 1 1 0%; border: 1px solid var(--glass-border); border-radius: 7px; padding: 7px 10px; font-size: 12.5px; background: rgba(255,255,255,0.06); color: var(--text); }
+.modal-backdrop { position: fixed; inset: 0px; background: rgba(0,0,0,0.65); backdrop-filter: blur(6px); display: none; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow-y: auto; z-index: 50; }
+.modal-backdrop.open { display: flex; }
+.modal { background: rgba(20,17,12,0.94); border: 1px solid var(--glass-border-gold); box-shadow: 0 24px 80px rgba(0,0,0,0.6); border-radius: 18px; max-width: 560px; width: 100%; padding: 20px; margin-top: 20px; color: var(--text); }
+.modal.wide { max-width: 640px; }
+.modal h3 { margin: 0px 0px 6px; color: var(--gold-2); font-size: 16px; }
+.modal .modal-sub { font-size: 12.5px; color: var(--text-soft); margin: 0px 0px 14px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
+.edit-input { width: 100%; border: 1px solid var(--glass-border); border-radius: 8px; padding: 8px 10px; font-size: 13px; background: rgba(255,255,255,0.06); color: var(--text); font-family: inherit; }
+select.edit-input option { color: #111; }
+.edit-label { display: block; font-size: 11.5px; font-weight: 700; color: var(--text-soft); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .3px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.update-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120px); background: rgba(20,17,12,0.96); border: 1px solid var(--glass-border-gold); color: var(--text); border-radius: 12px; padding: 12px 18px; font-size: 13px; font-weight: 700; z-index: 2000; transition: transform .25s; max-width: 90vw; }
+.update-toast.show { transform: translateX(-50%) translateY(0); }
+.update-toast.green { border-color: rgba(52,211,153,0.6); }
+.update-toast.red { border-color: rgba(248,113,113,0.7); }
+html[data-theme="light"] .modal { background: rgba(255,255,255,0.98); }
+html[data-theme="light"] .update-toast { background: #fff; }
+.inv-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px 10px; border-bottom: 1px solid var(--glass-border); flex-wrap: wrap; }
+.inv-row:hover { background: rgba(255,255,255,0.025); }
+.inv-row input[type=checkbox] { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--gold); }
+.inv-main { flex: 1 1 260px; min-width: 220px; }
+.inv-cust { font-weight: 800; font-size: 14.5px; }
+.inv-num { font-size: 12px; color: var(--gold-2); font-weight: 700; margin-left: 6px; }
+.inv-sub { font-size: 12px; color: var(--text-soft); margin-top: 3px; }
+.inv-amt { font-weight: 800; font-size: 15px; white-space: nowrap; text-align: right; min-width: 90px; }
+.inv-state { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.mark-seg { display: flex; border: 1px solid var(--glass-border); border-radius: 10px; overflow: hidden; }
+.mark-seg button { background: transparent; border: 0; color: var(--text-soft); padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.mark-seg button:hover { background: rgba(255,255,255,0.06); }
+.mark-seg button.on-unpaid { background: rgba(251,191,36,0.18); color: var(--amber); }
+.mark-seg button.on-deposited { background: rgba(52,211,153,0.2); color: var(--green); }
+.mark-seg button.on-cancelled { background: rgba(248,113,113,0.2); color: var(--red); }
+.mark-seg.locked button { cursor: default; }
+.inv-note { font-size: 11.5px; color: var(--text-soft); text-align: right; max-width: 260px; }
+.inv-row.is-cancelled .inv-cust, .inv-row.is-cancelled .inv-amt { text-decoration: line-through; opacity: .6; }
+.bulkbar { position: sticky; bottom: 10px; display: none; align-items: center; gap: 10px; flex-wrap: wrap; background: rgba(20,17,12,0.96); border: 1px solid var(--glass-border-gold); border-radius: 14px; padding: 10px 14px; margin-top: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+.bulkbar.show { display: flex; }
+html[data-theme="light"] .bulkbar { background: rgba(255,255,255,0.98); }
+@media (max-width: 640px) { .row2 { grid-template-columns: 1fr; } .inv-state { align-items: stretch; width: 100%; } .inv-note { text-align: left; } }
+
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="gca-logo.png" alt="Gold Coast Auto Parts">
+    <div><h1>Invoices</h1><div class="sub" id="who"></div></div>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <button class="hdr-btn primary" onclick="refreshInvoices()">↻ Refresh from Zoho</button>
+    <button class="hdr-btn" onclick="downloadInvoicesCsv()">⬇ CSV</button>
+    <button class="hdr-btn" onclick="openZohoOrders()">🧾 Zoho Orders</button>
+    <button class="hdr-btn" onclick="openTraining()">🎓 Training</button>
+    <button class="hdr-btn" onclick="location.href='index.html'">🚚 Delivery Board</button>
+    <button class="hdr-btn" onclick="doLogout()">Log Out</button>
+  </div>
+</header>
+<main>
+  <div id="notice"></div>
+  <div class="stats" id="stats"></div>
+  <div class="controls">
+    <input id="q" type="search" placeholder="Search customer, invoice #, reference, note…" oninput="renderInvoices()" autocomplete="off">
+    <select class="edit-input" id="range" style="width:auto;" onchange="renderInvoices()">
+      <option value="30">Last 30 days</option>
+      <option value="60">Last 60 days</option>
+      <option value="90">Last 90 days</option>
+      <option value="month">This month</option>
+      <option value="all">Everything loaded</option>
+    </select>
+  </div>
+  <div class="controls">
+    <div class="seg" id="stateSeg">
+      <button data-v="unpaid" class="active" onclick="setStateFilter('unpaid')">⏳ Not yet paid</button>
+      <button data-v="deposited" onclick="setStateFilter('deposited')">✅ Deposited</button>
+      <button data-v="cancelled" onclick="setStateFilter('cancelled')">✖ Cancelled</button>
+      <button data-v="all" onclick="setStateFilter('all')">All</button>
+    </div>
+    <select class="edit-input" id="mopFilter" style="width:auto;" onchange="renderInvoices()"></select>
+  </div>
+  <div class="meta" id="meta"></div>
+  <div id="invList"><div class="hist-empty">Loading invoices from Zoho…</div></div>
+  <div class="bulkbar" id="bulkBar">
+    <b id="bulkCount"></b>
+    <button class="btn btn-green btn-sm" onclick="openMark(null, 'deposited')">✅ Mark deposited</button>
+    <button class="btn btn-red btn-sm" onclick="openMark(null, 'cancelled')">✖ Cancel</button>
+    <button class="btn btn-ghost btn-sm" onclick="openMark(null, 'unpaid')">⏳ Not yet paid</button>
+    <button class="btn btn-ghost btn-sm" onclick="clearSelection()">Clear</button>
+  </div>
+</main>
+
+<!-- Mark invoice(s) -->
+<div class="modal-backdrop" id="markModal">
+  <div class="modal">
+    <h3 id="mkTitle">Mark invoice</h3>
+    <p class="modal-sub" id="mkSub"></p>
+    <div id="mkDepositFields">
+      <div class="row2">
+        <div><label class="edit-label">Deposit date</label><input class="edit-input" id="mkDate" type="date"></div>
+        <div><label class="edit-label">Check # / deposit slip</label><input class="edit-input" id="mkRef" placeholder="optional"></div>
+      </div>
+    </div>
+    <label class="edit-label" id="mkNoteLabel">Note</label><input class="edit-input" id="mkNote" placeholder="optional">
+    <div id="mkMsg" style="font-size:12px; color:var(--amber); margin-top:10px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('markModal')">Cancel</button>
+      <button class="btn btn-gold" id="mkSave" onclick="confirmMark()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="update-toast" id="updateToast"><span id="updateToastMsg"></span></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+<script>
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBQiE4TlMIcO6iyCob2G1js3eEVcmmjNmI",
+  authDomain: "gold-coast-auto-parts.firebaseapp.com",
+  databaseURL: "https://gold-coast-auto-parts-default-rtdb.firebaseio.com",
+  projectId: "gold-coast-auto-parts",
+  storageBucket: "gold-coast-auto-parts.firebasestorage.app",
+  messagingSenderId: "610239286841"
+};
+var INVOICES_ENDPOINT = '/.netlify/functions/zoho-invoices';
+var fbDb = null, session = null, settings = {}, customerMop = {};
+var invoices = [], marks = {}, stateFilter = 'unpaid', selected = {}, markTarget = [], markStatus = '';
+var loading = false, loadedAt = 0, loadError = '', hasMore = false, toastTimer = null;
+var STATUS_LABEL = { unpaid: 'Not yet paid', deposited: 'Deposited', cancelled: 'Cancelled' };
+
+function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function doLogout() { gcapSaveSession(null); location.href = 'index.html'; }
+function showToast(msg, cls, duration) {
+  var t = document.getElementById('updateToast');
+  document.getElementById('updateToastMsg').textContent = msg;
+  t.className = 'update-toast show' + (cls ? ' ' + cls : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.className = 'update-toast'; }, duration || 3500);
+}
+function showNotice(msg) { document.getElementById('notice').innerHTML = msg ? '<div class="notice">' + escapeHtml(msg) + '</div>' : ''; }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function who() { return (session && session.name) || 'Someone'; }
+function canMark() { return !!session && (session.type === 'owner' || !!session.isAdmin || (session.type === 'guest' && session.role === 'Dispatcher')); }
+function todayEt() { return gcapEt.dateKey(Date.now()); }
+function fmtDate(d) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? m[2] + '/' + m[3] + '/' + m[1] : (d || ''); }
+function fmtWhen(ms) { return ms ? new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) : ''; }
+function money(n) { var v = Number(n) || 0; return (v < 0 ? '-' : '') + '$' + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+/* How the customer pays (MOP): a Zoho custom field when the list carries one, else what the board remembers for that customer. */
+function invMop(inv) {
+  var f = (inv.customFields || []).find(function(c) { return /\b(mop|method of payment|payment method|mode of payment)\b/i.test(c.label) && String(c.value || '').trim(); });
+  var v = f ? String(f.value).trim() : '';
+  if (!v) { var k = Object.keys(customerMop || {}).find(function(n) { return String(n).toLowerCase() === String(inv.customer).toLowerCase(); }); v = k ? (customerMop[k].mop || customerMop[k]) : ''; if (typeof v !== 'string') v = ''; }
+  if (/^cash\b/i.test(v)) return 'Cash';
+  if (/^(check|cheque)\b/i.test(v)) return 'Check';
+  if (/charge|account|credit|net\s*\d+/i.test(v)) return 'Charge Account';
+  return v;
+}
+function markOf(id) { return marks[id] || null; }
+function statusOf(inv) { var m = markOf(inv.id); return (m && m.status) || 'unpaid'; }
+function isOverdue(inv) { return statusOf(inv) === 'unpaid' && inv.dueDate && inv.dueDate < todayEt() && inv.zohoStatus !== 'void' && inv.zohoStatus !== 'draft'; }
+
+/* ---------- loading ---------- */
+function authPayload() {
+  var a = session && session.auth;
+  if (!a) return null;
+  return a.type === 'owner' ? { type: 'owner', email: a.email, password: a.password } : { type: 'team', memberId: a.memberId, pin: a.pin };
+}
+function refreshInvoices() {
+  if (loading) return;
+  var auth = authPayload();
+  if (!auth) { loadError = 'Log out and log back in once so your login can be used for Zoho invoices.'; renderInvoices(); return; }
+  loading = true; loadError = ''; renderInvoices();
+  fetch(INVOICES_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auth: auth }) })
+    .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, d: d }; }); })
+    .then(function(res) {
+      if (!res.ok || !res.d.ok) { loadError = (res.d && res.d.error) || 'Could not load Zoho invoices.'; }
+      else { invoices = res.d.invoices || []; hasMore = !!res.d.hasMore; loadedAt = Date.now(); }
+    })
+    .catch(function() { loadError = "Couldn't reach Zoho. Check your connection and try again."; })
+    .then(function() { loading = false; renderInvoices(); });
+}
+
+session = gcapLoadSession();
+if (!session) {
+  location.href = 'index.html';
+} else {
+  document.getElementById('who').textContent = (session.name || '') + (session.role ? ' • ' + session.role : '');
+  if (!canMark()) {
+    document.querySelector('main').innerHTML = '<div class="notice">Invoices are only for the owner, admins and dispatchers.</div>';
+  } else {
+    startFirebase();
+    refreshInvoices();
+  }
+}
+function startFirebase() {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  fbDb = firebase.database();
+  firebase.auth().onAuthStateChanged(function(user) {
+    if (!user) return;
+    if (typeof loadInventory === 'function') loadInventory();
+    fbDb.ref('gcap/customerMop').on('value', function(snap) { customerMop = snap.val() || {}; renderInvoices(); });
+    fbDb.ref('gcap/invoiceMarks').on('value', function(snap) { marks = snap.val() || {}; renderInvoices(); });
+  });
+  firebase.auth().signInAnonymously().catch(function() { showNotice('Could not connect. Check your internet and refresh.'); });
+}
+
+/* ---------- list ---------- */
+function setStateFilter(v) {
+  stateFilter = v;
+  Array.prototype.forEach.call(document.querySelectorAll('#stateSeg button'), function(b) { b.classList.toggle('active', b.getAttribute('data-v') === v); });
+  renderInvoices();
+}
+function inRange(inv) {
+  var r = document.getElementById('range').value;
+  if (r === 'all' || !inv.date) return true;
+  var today = todayEt();
+  if (r === 'month') return inv.date.slice(0, 7) === today.slice(0, 7);
+  var cutoff = gcapEt.shiftKey ? gcapEt.shiftKey(today, -Number(r)) : '0000-00-00';
+  return inv.date >= cutoff;
+}
+function baseList() {
+  var q = document.getElementById('q').value.trim().toLowerCase();
+  var mop = document.getElementById('mopFilter').value;
+  return invoices.filter(function(inv) {
+    if (!inRange(inv)) return false;
+    if (mop && invMop(inv) !== mop) return false;
+    if (!q) return true;
+    var m = markOf(inv.id) || {};
+    return (inv.customer + ' ' + inv.number + ' ' + inv.reference + ' ' + inv.soNumber + ' ' + (m.note || '') + ' ' + (m.ref || '')).toLowerCase().indexOf(q) !== -1;
+  });
+}
+function sum(list) { return list.reduce(function(a, i) { return a + (i.total || 0); }, 0); }
+function renderInvoices() {
+  var statsEl = document.getElementById('stats');
+  if (!statsEl) return;
+  var mopSel = document.getElementById('mopFilter'), cur = mopSel.value;
+  var mops = {}; invoices.forEach(function(i) { var m = invMop(i); if (m) mops[m] = 1; });
+  mopSel.innerHTML = '<option value="">All payment types</option>' + Object.keys(mops).sort().map(function(m) { return '<option' + (m === cur ? ' selected' : '') + '>' + escapeHtml(m) + '</option>'; }).join('');
+
+  var base = baseList();
+  var by = { unpaid: [], deposited: [], cancelled: [] };
+  base.forEach(function(i) { by[statusOf(i)].push(i); });
+  var overdue = by.unpaid.filter(isOverdue);
+  statsEl.innerHTML =
+    '<button class="stat' + (overdue.length ? ' alert' : '') + '" onclick="setStateFilter(\'unpaid\')"><div class="num" style="color:var(--amber);">' + money(sum(by.unpaid)) + '</div><div class="lbl">Not yet paid • ' + by.unpaid.length + (overdue.length ? ' (' + overdue.length + ' overdue)' : '') + '</div></button>' +
+    '<button class="stat" onclick="setStateFilter(\'deposited\')"><div class="num" style="color:var(--green);">' + money(sum(by.deposited)) + '</div><div class="lbl">Deposited • ' + by.deposited.length + '</div></button>' +
+    '<button class="stat" onclick="setStateFilter(\'cancelled\')"><div class="num" style="color:var(--red);">' + money(sum(by.cancelled)) + '</div><div class="lbl">Cancelled • ' + by.cancelled.length + '</div></button>' +
+    '<button class="stat" onclick="setStateFilter(\'all\')"><div class="num">' + base.length + '</div><div class="lbl">Invoices shown</div></button>';
+
+  var meta = document.getElementById('meta');
+  var list = base.filter(function(i) { return stateFilter === 'all' || statusOf(i) === stateFilter; });
+  meta.textContent = loading ? 'Loading from Zoho…' : (list.length + ' invoice' + (list.length === 1 ? '' : 's') + (loadedAt ? ' • updated ' + fmtWhen(loadedAt) : '') + (hasMore ? ' • newest 600 loaded' : ''));
+  showNotice(loadError);
+  var el = document.getElementById('invList');
+  if (loading && !invoices.length) { el.innerHTML = '<div class="hist-empty">Loading invoices from Zoho…</div>'; updateBulk(); return; }
+  if (loadError && !invoices.length) { el.innerHTML = ''; updateBulk(); return; }
+  if (!list.length) { el.innerHTML = '<div class="hist-empty">' + (stateFilter === 'unpaid' ? 'Nothing waiting — every invoice here is deposited or cancelled. 🎉' : 'No invoices here.') + '</div>'; updateBulk(); return; }
+  var editable = canMark();
+  el.innerHTML = list.map(function(inv) {
+    var st = statusOf(inv), m = markOf(inv.id) || {}, mop = invMop(inv), id = escapeHtml(inv.id);
+    var chips = [mop && '<span class="pill" style="color:var(--gold-2);">💳 ' + escapeHtml(mop) + '</span>',
+      inv.zohoStatus === 'paid' ? '<span class="pill" style="color:var(--blue);" title="Zoho says this invoice is paid">Paid in Zoho</span>' : '',
+      inv.zohoStatus === 'void' ? '<span class="pill" style="color:var(--red);" title="Voided in Zoho">Void in Zoho</span>' : '',
+      isOverdue(inv) ? '<span class="pill" style="color:var(--red);">Overdue</span>' : ''].filter(Boolean).join(' ');
+    var note = st === 'deposited' ? ('Deposited' + (m.depositDate ? ' ' + fmtDate(m.depositDate) : '') + (m.ref ? ' • ' + escapeHtml(m.ref) : '')) : (st === 'cancelled' ? 'Cancelled' : '');
+    note += (m.note ? (note ? ' — ' : '') + escapeHtml(m.note) : '') + (m.by ? '<br>' + escapeHtml(m.by) + ' • ' + fmtWhen(m.at) : '');
+    return '<div class="inv-row is-' + st + '">' +
+      (editable ? '<input type="checkbox"' + (selected[inv.id] ? ' checked' : '') + ' onchange="toggleSel(\'' + id + '\')">' : '') +
+      '<div class="inv-main"><div><span class="inv-cust">' + escapeHtml(inv.customer) + '</span><span class="inv-num">' + escapeHtml(inv.number) + '</span></div>' +
+      '<div class="inv-sub">Sent ' + fmtDate(inv.date) + (inv.dueDate ? ' • due ' + fmtDate(inv.dueDate) : '') + (inv.reference ? ' • ref ' + escapeHtml(inv.reference) : '') + (inv.soNumber ? ' • ' + escapeHtml(inv.soNumber) : '') + '</div>' +
+      (chips ? '<div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;">' + chips + '</div>' : '') + '</div>' +
+      '<div class="inv-amt">' + money(inv.total) + '</div>' +
+      '<div class="inv-state"><div class="mark-seg' + (editable ? '' : ' locked') + '">' +
+        ['unpaid', 'deposited', 'cancelled'].map(function(s) { return '<button class="' + (st === s ? 'on-' + s : '') + '"' + (editable ? ' onclick="openMark([\'' + id + '\'], \'' + s + '\')"' : ' disabled') + '>' + ({ unpaid: '⏳ Not paid', deposited: '✅ Deposited', cancelled: '✖ Cancelled' })[s] + '</button>'; }).join('') +
+      '</div>' + (note ? '<div class="inv-note">' + note + '</div>' : '') + '</div></div>';
+  }).join('');
+  updateBulk();
+}
+
+/* ---------- marking ---------- */
+function toggleSel(id) { selected[id] = !selected[id]; updateBulk(); }
+function clearSelection() { selected = {}; renderInvoices(); }
+function selectedIds() { return Object.keys(selected).filter(function(k) { return selected[k]; }); }
+function updateBulk() {
+  var n = selectedIds().length, bar = document.getElementById('bulkBar');
+  bar.classList.toggle('show', n > 0);
+  document.getElementById('bulkCount').textContent = n + ' selected • ' + money(sum(invoices.filter(function(i) { return selected[i.id]; })));
+}
+function findInvoice(id) { return invoices.find(function(i) { return i.id === id; }); }
+function openMark(ids, status) {
+  if (!canMark()) return;
+  markTarget = ids || selectedIds();
+  if (!markTarget.length) return;
+  // clicking the status an invoice already has does nothing (a deposited one can be re-opened to edit its note)
+  if (ids && ids.length === 1 && statusOf(findInvoice(ids[0])) === status && status !== 'deposited') return;
+  markStatus = status;
+  var list = markTarget.map(findInvoice).filter(Boolean), total = sum(list);
+  var one = list.length === 1 ? list[0] : null, prior = one ? (markOf(one.id) || {}) : {};
+  document.getElementById('mkTitle').textContent = ({ deposited: '✅ Mark as deposited', cancelled: '✖ Cancel invoice', unpaid: '⏳ Not yet paid' })[status];
+  document.getElementById('mkSub').textContent = one ? one.customer + ' • ' + one.number + ' • ' + money(one.total) : list.length + ' invoices • ' + money(total);
+  document.getElementById('mkDepositFields').style.display = status === 'deposited' ? '' : 'none';
+  document.getElementById('mkDate').value = prior.depositDate || todayEt();
+  document.getElementById('mkRef').value = prior.ref || '';
+  document.getElementById('mkNote').value = prior.note || '';
+  document.getElementById('mkNoteLabel').textContent = status === 'cancelled' ? 'Why was it cancelled? *' : 'Note';
+  document.getElementById('mkMsg').textContent = '';
+  document.getElementById('mkSave').disabled = false;
+  document.getElementById('markModal').classList.add('open');
+}
+function confirmMark() {
+  var note = document.getElementById('mkNote').value.trim(), ref = document.getElementById('mkRef').value.trim(), date = document.getElementById('mkDate').value;
+  var msg = document.getElementById('mkMsg');
+  if (markStatus === 'cancelled' && !note) { msg.textContent = 'Please say why it was cancelled.'; return; }
+  if (markStatus === 'deposited' && !date) { msg.textContent = 'Pick the deposit date.'; return; }
+  if (!fbDb) { msg.textContent = 'Not connected yet — try again in a moment.'; return; }
+  var now = Date.now(), up = {};
+  var list = markTarget.map(findInvoice).filter(Boolean);
+  list.forEach(function(inv) {
+    var base = 'gcap/invoiceMarks/' + inv.id + '/';
+    var key = fbDb.ref().push().key;
+    up[base + 'status'] = markStatus; up[base + 'at'] = now; up[base + 'by'] = who();
+    up[base + 'note'] = note || null;
+    up[base + 'depositDate'] = markStatus === 'deposited' ? date : null;
+    up[base + 'ref'] = markStatus === 'deposited' ? (ref || null) : null;
+    up[base + 'number'] = inv.number; up[base + 'customer'] = inv.customer; up[base + 'total'] = inv.total; up[base + 'date'] = inv.date;
+    up[base + 'history/' + key] = { at: now, by: who(), text: STATUS_LABEL[markStatus] + (markStatus === 'deposited' ? ' ' + fmtDate(date) + (ref ? ' (' + ref + ')' : '') : '') + (note ? ' — ' + note : '') };
+  });
+  document.getElementById('mkSave').disabled = true;
+  fbDb.ref().update(up).then(function() {
+    closeModal('markModal'); selected = {};
+    showToast(list.length + ' invoice' + (list.length === 1 ? '' : 's') + ' → ' + STATUS_LABEL[markStatus], 'green');
+  }).catch(function(e) {
+    document.getElementById('mkSave').disabled = false;
+    msg.textContent = 'Could not save: ' + (e && e.message || 'check your connection.');
+  });
+}
+
+/* ---------- export ---------- */
+function downloadInvoicesCsv() {
+  var cols = ['Invoice#', 'Customer', 'Date sent', 'Due date', 'Total', 'Payment type', 'Status', 'Deposit date', 'Check # / slip', 'Note', 'Marked by', 'Marked at', 'Zoho status', 'Reference', 'Sales order'];
+  var rows = baseList().map(function(i) {
+    var m = markOf(i.id) || {};
+    return [i.number, i.customer, fmtDate(i.date), fmtDate(i.dueDate), i.total, invMop(i), STATUS_LABEL[statusOf(i)], fmtDate(m.depositDate), m.ref, m.note, m.by, fmtWhen(m.at), i.zohoStatus, i.reference, i.soNumber];
+  });
+  var csv = [cols].concat(rows).map(function(r) { return r.map(function(x) { var s = x == null ? '' : String(x); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(','); }).join('\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'invoices-' + todayEt() + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+</script>
+<script src="training.js"></script>
+<script src="drive-client.js"></script>
+<script src="assistant.js"></script>
+<script src="zoho-orders-ui.js"></script>
+<script src="app-shell.js"></script>
+</body>
+</html>

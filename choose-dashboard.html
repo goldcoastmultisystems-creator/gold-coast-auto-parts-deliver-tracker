@@ -46,6 +46,7 @@ h1 { font-size: 16px; margin: 0 0 4px; color: var(--text); }
   <button class="choice-btn" onclick="location.href='sales-routes.html'"><span class="icon">🧾</span>Sales Representative Routes<span class="desc">Today's sales visits, live rep tracking</span></button>
   <button class="choice-btn" onclick="location.href='inventory.html'"><span class="icon">📦</span>Inventory Management<span class="desc">Search parts, stock levels and prices</span></button>
   <button class="choice-btn" onclick="location.href='returns-refunds.html'"><span class="icon">↩</span>Cancellations, Returns &amp; Refunds<span class="desc">Cancelled orders, return pickups, inspections and refunds</span></button>
+  <button class="choice-btn" id="invoicesCard" onclick="location.href='invoices.html'" style="display:none;"><span class="icon">💵</span>Invoices<span class="desc">Zoho invoices — mark deposited, cancelled or not yet paid</span></button>
   <button class="choice-btn" onclick="location.href='index.html?training=1'"><span class="icon">🎓</span>Training<span class="desc">Short lessons on how to use the app</span></button>
   <a class="logout-link" onclick="doLogout()">Log Out</a>
 </div>
@@ -58,6 +59,7 @@ if (!session) {
   window.location.href = 'sales-routes.html';
 } else {
   document.getElementById('welcomeMsg').textContent = 'Welcome, ' + (session.name || 'there') + '!';
+  if (session.type === 'owner' || session.isAdmin || session.role === 'Dispatcher') document.getElementById('invoicesCard').style.display = '';
 }
 function doLogout() {
   gcapSaveSession(null);

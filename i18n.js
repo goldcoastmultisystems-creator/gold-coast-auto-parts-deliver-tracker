@@ -405,6 +405,13 @@
   /* left menu */
   Object.assign(ES, { 'Workspaces': 'Espacios de trabajo', 'This Page': 'Esta página', 'Parts & Money': 'Piezas y dinero', 'Help': 'Ayuda', 'Delivery Board': 'Tablero de entregas',
     'Inventory': 'Inventario', 'Cancellations & Returns': 'Cancelaciones y devoluciones', 'Signed in': 'Sesión iniciada' });
+  /* invoices page */
+  Object.assign(ES, { 'Invoices': 'Facturas', '↻ Refresh from Zoho': '↻ Actualizar desde Zoho', 'Not yet paid': 'Aún sin pagar', 'Deposited': 'Depositada', 'Cancelled': 'Cancelada',
+    '⏳ Not yet paid': '⏳ Aún sin pagar', '✅ Deposited': '✅ Depositada', '✖ Cancelled': '✖ Cancelada', '⏳ Not paid': '⏳ Sin pagar', 'Invoices shown': 'Facturas mostradas',
+    'Last 30 days': 'Últimos 30 días', 'Last 60 days': 'Últimos 60 días', 'Last 90 days': 'Últimos 90 días', 'This month': 'Este mes', 'Everything loaded': 'Todo lo cargado',
+    'All payment types': 'Todos los tipos de pago', 'Overdue': 'Vencida', '✅ Mark deposited': '✅ Marcar depositada', '✖ Cancel': '✖ Cancelar', 'Deposit date': 'Fecha del depósito',
+    'Check # / deposit slip': 'N.º de cheque / boleta de depósito', '✅ Mark as deposited': '✅ Marcar como depositada', '✖ Cancel invoice': '✖ Cancelar factura', 'Why was it cancelled? *': '¿Por qué se canceló? *',
+    'Search customer, invoice #, reference, note…': 'Buscar cliente, n.º de factura, referencia, nota…', 'Paid in Zoho': 'Pagada en Zoho', 'Void in Zoho': 'Anulada en Zoho' });
 
   /* ---------------- phrases with changing parts ---------------- */
   var ST = { 'pending': 'pendiente', 'en route': 'en camino', 'at location': 'en el lugar', 'completed': 'completada', 'postponed': 'pospuesta', 'returned part': 'pieza devuelta', 'returned': 'devuelta' };
