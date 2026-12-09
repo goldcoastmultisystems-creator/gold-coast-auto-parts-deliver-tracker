@@ -16,8 +16,13 @@ function zohoAuthPayload() {
   if (!a) return null;
   return a.type === 'owner' ? { type: 'owner', email: a.email, password: a.password } : { type: 'team', memberId: a.memberId, pin: a.pin };
 }
+/* The panel stays out of the way until someone opens it from the menu (🧾 Zoho Orders); ✕ hides it again. */
 function zohoPanelAllowed() {
-  return !!session;
+  return !!session && !!zohoState.userOpened;
+}
+function zohoHidePanel() {
+  zohoState.userOpened = false;
+  var w = document.getElementById('zohoPanelWrap'); if (w) w.style.display = 'none';
 }
 function mountZohoPanel() {
   if (document.getElementById('zohoPanelWrap')) return;
@@ -30,7 +35,7 @@ function mountZohoPanel() {
   wrap.innerHTML = '<div style="background:var(--glass); border:1px solid var(--glass-border-gold); border-radius:16px; padding:12px 14px;">' +
     '<div style="display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="zohoToggleCollapsed()">' +
       '<div style="font-weight:800; color:var(--gold-2); font-size:14px;">🧾 Zoho Sales Orders <span id="zohoCount" style="color:var(--text-soft); font-weight:600; font-size:12px;"></span></div>' +
-      '<div id="zohoChevron" style="margin-left:auto; color:var(--text-soft);">▾</div></div>' +
+      '<div style="margin-left:auto; display:flex; align-items:center; gap:12px; color:var(--text-soft);"><span id="zohoChevron">▾</span><span title="Hide" style="font-size:15px;" onclick="event.stopPropagation(); zohoHidePanel()">✕</span></div></div>' +
     '<div id="zohoBody">' +
       '<div id="zohoControls" style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0;"></div>' +
       '<div id="zohoList" style="max-height:380px; overflow-y:auto;"></div>' +
@@ -51,6 +56,7 @@ function zohoToggleCollapsed() {
   zohoApplyCollapsed();
 }
 function openZohoOrders() {
+  zohoState.userOpened = true;
   mountZohoPanel();
   var wrap = document.getElementById('zohoPanelWrap');
   if (!wrap) return;
@@ -309,6 +315,8 @@ function zohoTick() {
   if (!wrap) return;
   var allowed = zohoPanelAllowed();
   wrap.style.display = allowed ? '' : 'none';
+  /* hidden panel: still make sure the parts catalog (Found / Loaded, stock tags) gets loaded once signed in */
+  if (!allowed && session && typeof loadInventory === 'function' && typeof inventoryRows !== 'undefined' && !inventoryRows && !inventoryLoading && (zohoState.invTries = (zohoState.invTries || 0) + 1) <= 15) loadInventory();
   if (!allowed || zohoState.loading) return;
   if (!zohoState.loaded || Date.now() - zohoState.lastLoaded > ZOHO_REFRESH_MS) {
     if (typeof loadInventory === 'function') loadInventory().then(renderZohoList);

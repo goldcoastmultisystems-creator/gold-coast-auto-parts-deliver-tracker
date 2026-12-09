@@ -402,6 +402,10 @@
     'What returns are waiting for pickup?': '¿Qué devoluciones esperan recogida?'
   });
 
+  /* left menu */
+  Object.assign(ES, { 'Workspaces': 'Espacios de trabajo', 'This Page': 'Esta página', 'Parts & Money': 'Piezas y dinero', 'Help': 'Ayuda', 'Delivery Board': 'Tablero de entregas',
+    'Inventory': 'Inventario', 'Cancellations & Returns': 'Cancelaciones y devoluciones', 'Signed in': 'Sesión iniciada' });
+
   /* ---------------- phrases with changing parts ---------------- */
   var ST = { 'pending': 'pendiente', 'en route': 'en camino', 'at location': 'en el lugar', 'completed': 'completada', 'postponed': 'pospuesta', 'returned part': 'pieza devuelta', 'returned': 'devuelta' };
   var STC = { 'Pending': 'Pendiente', 'En Route': 'En camino', 'At Location': 'En el lugar', 'Completed': 'Completada', 'Postponed': 'Pospuesta', 'Returned Part': 'Pieza devuelta' };
