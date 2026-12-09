@@ -136,6 +136,8 @@ html[data-theme="light"] .bulkbar { background: rgba(255,255,255,0.98); }
   <div class="controls">
     <div class="seg" id="stateSeg">
       <button data-v="unpaid" class="active" onclick="setStateFilter('unpaid')">⏳ Not yet paid</button>
+      <button data-v="todeposit" onclick="setStateFilter('todeposit')">🏦 To deposit</button>
+      <button data-v="paid" onclick="setStateFilter('paid')">💳 Paid (no deposit)</button>
       <button data-v="deposited" onclick="setStateFilter('deposited')">✅ Deposited</button>
       <button data-v="cancelled" onclick="setStateFilter('cancelled')">✖ Cancelled</button>
       <button data-v="all" onclick="setStateFilter('all')">All</button>
@@ -191,7 +193,7 @@ var INVOICES_ENDPOINT = '/.netlify/functions/zoho-invoices';
 var fbDb = null, session = null, settings = {}, customerMop = {};
 var invoices = [], marks = {}, stateFilter = 'unpaid', selected = {}, markTarget = [], markStatus = '';
 var loading = false, loadedAt = 0, loadError = '', hasMore = false, toastTimer = null;
-var STATUS_LABEL = { unpaid: 'Not yet paid', deposited: 'Deposited', cancelled: 'Cancelled' };
+var STATUS_LABEL = { unpaid: 'Not yet paid', todeposit: 'To deposit', paid: 'Paid in Zoho', deposited: 'Deposited', cancelled: 'Cancelled' };
 
 function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function doLogout() { gcapSaveSession(null); location.href = 'index.html'; }
@@ -222,7 +224,18 @@ function invMop(inv) {
   return v;
 }
 function markOf(id) { return marks[id] || null; }
-function statusOf(inv) { var m = markOf(inv.id); return (m && m.status) || 'unpaid'; }
+/* A mark you set always wins. Without one, Zoho decides:
+   paid in Zoho + check or cash (or payment type unknown) = paid but still has to be DEPOSITED;
+   paid in Zoho + charge account / online = paid, nothing to deposit; void in Zoho = cancelled. */
+function needsDeposit(inv) { var mop = invMop(inv); return !mop || mop === 'Check' || mop === 'Cash' || /cheque|check|cash/i.test(mop); }
+function statusOf(inv) {
+  var m = markOf(inv.id); if (m && m.status) return m.status;
+  if (inv.zohoStatus === 'paid') return needsDeposit(inv) ? 'todeposit' : 'paid';
+  if (inv.zohoStatus === 'void') return 'cancelled';
+  return 'unpaid';
+}
+/* what is still owed on an unpaid invoice (Zoho tracks part payments) */
+function amountDue(inv) { return inv.zohoStatus === 'partially_paid' && inv.balance > 0 ? inv.balance : inv.total; }
 function isOverdue(inv) { return statusOf(inv) === 'unpaid' && inv.dueDate && inv.dueDate < todayEt() && inv.zohoStatus !== 'void' && inv.zohoStatus !== 'draft'; }
 
 /* ---------- loading ---------- */
@@ -304,14 +317,16 @@ function renderInvoices() {
   mopSel.innerHTML = '<option value="">All payment types</option>' + Object.keys(mops).sort().map(function(m) { return '<option' + (m === cur ? ' selected' : '') + '>' + escapeHtml(m) + '</option>'; }).join('');
 
   var base = baseList();
-  var by = { unpaid: [], deposited: [], cancelled: [] };
+  var by = { unpaid: [], todeposit: [], paid: [], deposited: [], cancelled: [] };
   base.forEach(function(i) { by[statusOf(i)].push(i); });
   var overdue = by.unpaid.filter(isOverdue);
+  function tile(state, color, amount, label, alert) { return '<button class="stat' + (alert ? ' alert' : '') + '" onclick="setStateFilter(\'' + state + '\')"><div class="num" style="color:' + color + ';">' + money(amount) + '</div><div class="lbl">' + label + '</div></button>'; }
   statsEl.innerHTML =
-    '<button class="stat' + (overdue.length ? ' alert' : '') + '" onclick="setStateFilter(\'unpaid\')"><div class="num" style="color:var(--amber);">' + money(sum(by.unpaid)) + '</div><div class="lbl">Not yet paid • ' + by.unpaid.length + (overdue.length ? ' (' + overdue.length + ' overdue)' : '') + '</div></button>' +
-    '<button class="stat" onclick="setStateFilter(\'deposited\')"><div class="num" style="color:var(--green);">' + money(sum(by.deposited)) + '</div><div class="lbl">Deposited • ' + by.deposited.length + '</div></button>' +
-    '<button class="stat" onclick="setStateFilter(\'cancelled\')"><div class="num" style="color:var(--red);">' + money(sum(by.cancelled)) + '</div><div class="lbl">Cancelled • ' + by.cancelled.length + '</div></button>' +
-    '<button class="stat" onclick="setStateFilter(\'all\')"><div class="num">' + base.length + '</div><div class="lbl">Invoices shown</div></button>';
+    tile('unpaid', 'var(--amber)', by.unpaid.reduce(function(a, i) { return a + amountDue(i); }, 0), 'Not yet paid • ' + by.unpaid.length + (overdue.length ? ' (' + overdue.length + ' overdue)' : ''), overdue.length) +
+    tile('todeposit', 'var(--gold-2)', sum(by.todeposit), 'To deposit • ' + by.todeposit.length, by.todeposit.length) +
+    tile('paid', 'var(--blue)', sum(by.paid), 'Paid, no deposit • ' + by.paid.length) +
+    tile('deposited', 'var(--green)', sum(by.deposited), 'Deposited • ' + by.deposited.length) +
+    tile('cancelled', 'var(--red)', sum(by.cancelled), 'Cancelled • ' + by.cancelled.length);
 
   var meta = document.getElementById('meta');
   var list = base.filter(function(i) { return stateFilter === 'all' || statusOf(i) === stateFilter; });
@@ -320,15 +335,17 @@ function renderInvoices() {
   var el = document.getElementById('invList');
   if (loading && !invoices.length) { el.innerHTML = '<div class="hist-empty">Loading invoices from Zoho…</div>'; updateBulk(); return; }
   if (loadError && !invoices.length) { el.innerHTML = ''; updateBulk(); return; }
-  if (!list.length) { el.innerHTML = '<div class="hist-empty">' + (stateFilter === 'unpaid' ? 'Nothing waiting — every invoice here is deposited or cancelled. 🎉' : 'No invoices here.') + '</div>'; updateBulk(); return; }
+  if (!list.length) { el.innerHTML = '<div class="hist-empty">' + (stateFilter === 'unpaid' ? 'Nothing waiting — every invoice here is paid, deposited or cancelled. 🎉' : 'No invoices here.') + '</div>'; updateBulk(); return; }
   var editable = canMark();
   el.innerHTML = list.map(function(inv) {
     var st = statusOf(inv), m = markOf(inv.id) || {}, mop = invMop(inv), id = escapeHtml(inv.id);
     var chips = [mop && '<span class="pill" style="color:var(--gold-2);">💳 ' + escapeHtml(mop) + '</span>',
       inv.zohoStatus === 'paid' ? '<span class="pill" style="color:var(--blue);" title="Zoho says this invoice is paid">Paid in Zoho</span>' : '',
+      inv.zohoStatus === 'partially_paid' ? '<span class="pill" style="color:var(--amber);">Part paid • ' + money(amountDue(inv)) + ' due</span>' : '',
+      (st === 'todeposit' && !mop) ? '<span class="pill" style="color:var(--text-soft);" title="Payment type unknown, so treated as needing a deposit">Type unknown</span>' : '',
       inv.zohoStatus === 'void' ? '<span class="pill" style="color:var(--red);" title="Voided in Zoho">Void in Zoho</span>' : '',
       isOverdue(inv) ? '<span class="pill" style="color:var(--red);">Overdue</span>' : ''].filter(Boolean).join(' ');
-    var note = st === 'deposited' ? ('Deposited' + (m.depositDate ? ' ' + fmtDate(m.depositDate) : '') + (m.ref ? ' • ' + escapeHtml(m.ref) : '')) : (st === 'cancelled' ? 'Cancelled' : '');
+    var note = st === 'todeposit' ? 'Paid in Zoho — still needs to be deposited' : st === 'paid' ? 'Paid in Zoho — no deposit needed' : st === 'deposited' ? ('Deposited' + (m.depositDate ? ' ' + fmtDate(m.depositDate) : '') + (m.ref ? ' • ' + escapeHtml(m.ref) : '')) : (st === 'cancelled' ? 'Cancelled' : '');
     note += (m.note ? (note ? ' — ' : '') + escapeHtml(m.note) : '') + (m.by ? '<br>' + escapeHtml(m.by) + ' • ' + fmtWhen(m.at) : '');
     return '<div class="inv-row is-' + st + '">' +
       (editable ? '<input type="checkbox"' + (selected[inv.id] ? ' checked' : '') + ' onchange="toggleSel(\'' + id + '\')">' : '') +
