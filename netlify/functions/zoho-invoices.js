@@ -71,7 +71,8 @@ exports.handler = async function (event) {
           error: notAllowed
             ? 'Zoho has not given this app permission to read invoices yet. The Zoho login (refresh token) needs the ZohoInventory.invoices.READ permission added.'
             : (data.message || 'Zoho would not return the invoices.'),
-          needsScope: notAllowed
+          needsScope: notAllowed,
+          detail: 'Zoho said (HTTP ' + resp.status + (typeof data.code === 'number' ? ', code ' + data.code : '') + '): ' + String(data.message || 'no message').slice(0, 200)
         });
       }
       rows = rows.concat(data.invoices || []);

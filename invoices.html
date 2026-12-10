@@ -252,7 +252,7 @@ function refreshInvoices() {
   fetch(INVOICES_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auth: auth }) })
     .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, d: d }; }); })
     .then(function(res) {
-      if (!res.ok || !res.d.ok) { loadError = (res.d && res.d.error) || 'Could not load Zoho invoices.'; }
+      if (!res.ok || !res.d.ok) { loadError = ((res.d && res.d.error) || 'Could not load Zoho invoices.') + (res.d && res.d.detail ? '  [' + res.d.detail + ']' : ''); }
       else { invoices = res.d.invoices || []; hasMore = !!res.d.hasMore; loadedAt = Date.now(); }
     })
     .catch(function() { loadError = "Couldn't reach Zoho. Check your connection and try again."; })
