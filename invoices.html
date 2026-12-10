@@ -98,6 +98,21 @@ html[data-theme="light"] .update-toast { background: #fff; }
 .mark-seg.locked button { cursor: default; }
 .inv-note { font-size: 11.5px; color: var(--text-soft); text-align: right; max-width: 260px; }
 .inv-row.is-cancelled .inv-cust, .inv-row.is-cancelled .inv-amt { text-decoration: line-through; opacity: .6; }
+.dep-date { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 20px 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--glass-border-gold); }
+.dep-date b { font-size: 15px; color: var(--gold-2); }
+.dep-date span { font-size: 12px; color: var(--text-soft); }
+.dep-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.dep-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dep-txn { font-weight: 800; font-size: 14.5px; }
+.dep-total { margin-left: auto; font-weight: 800; font-size: 15px; color: var(--green); }
+.dep-meta { font-size: 11.5px; color: var(--text-soft); margin-top: 2px; }
+.dep-inv { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--glass-border); font-size: 12.5px; }
+.dep-inv:first-of-type { margin-top: 8px; }
+.dep-inv .c { flex: 1 1 200px; font-weight: 700; }
+.dep-inv .n { color: var(--gold-2); font-size: 11.5px; }
+.dep-inv a { color: var(--text-soft); font-size: 11.5px; cursor: pointer; text-decoration: underline; }
+.dep-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.dep-thumbs img { width: 92px; height: 92px; object-fit: cover; border-radius: 10px; border: 1px solid var(--glass-border); cursor: pointer; }
 .bulkbar { position: sticky; bottom: 10px; display: none; align-items: center; gap: 10px; flex-wrap: wrap; background: rgba(20,17,12,0.96); border: 1px solid var(--glass-border-gold); border-radius: 14px; padding: 10px 14px; margin-top: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
 .bulkbar.show { display: flex; }
 html[data-theme="light"] .bulkbar { background: rgba(255,255,255,0.98); }
@@ -162,9 +177,14 @@ html[data-theme="light"] .bulkbar { background: rgba(255,255,255,0.98); }
     <p class="modal-sub" id="mkSub"></p>
     <div id="mkDepositFields">
       <div class="row2">
-        <div><label class="edit-label">Deposit date</label><input class="edit-input" id="mkDate" type="date"></div>
-        <div><label class="edit-label">Check # / deposit slip</label><input class="edit-input" id="mkRef" placeholder="optional"></div>
+        <div><label class="edit-label">Deposit date *</label><input class="edit-input" id="mkDate" type="date"></div>
+        <div><label class="edit-label">Transaction # *</label><input class="edit-input" id="mkRef" placeholder="from the deposit slip / bank"></div>
       </div>
+      <label class="edit-label">Photo of the deposited check(s) *</label>
+      <div class="dep-thumbs" id="mkThumbs" style="margin-bottom:8px;"></div>
+      <button class="btn btn-navy btn-sm" type="button" onclick="document.getElementById('mkPhotoInput').click()">📷 Add photo</button>
+      <input type="file" id="mkPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="mkPhotoChosen(this)">
+      <div class="modal-sub" style="margin:8px 0 0;">One deposit = one date + one transaction #. Made two deposits today? Save them one at a time (select the invoices for each) so they stay separate.</div>
     </div>
     <label class="edit-label" id="mkNoteLabel">Note</label><input class="edit-input" id="mkNote" placeholder="optional">
     <div id="mkMsg" style="font-size:12px; color:var(--amber); margin-top:10px;"></div>
@@ -174,6 +194,17 @@ html[data-theme="light"] .bulkbar { background: rgba(255,255,255,0.98); }
     </div>
   </div>
 </div>
+
+<!-- Deposit photos viewer -->
+<div class="modal-backdrop" id="photoModal">
+  <div class="modal wide">
+    <h3 id="phTitle">Deposit photos</h3>
+    <p class="modal-sub" id="phSub"></p>
+    <div id="phBody" style="display:flex; flex-direction:column; gap:10px;"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal('photoModal')">Close</button></div>
+  </div>
+</div>
+<input type="file" id="depPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="depPhotoChosen(this)">
 
 <div class="update-toast" id="updateToast"><span id="updateToastMsg"></span></div>
 
@@ -191,9 +222,10 @@ var FIREBASE_CONFIG = {
 };
 var INVOICES_ENDPOINT = '/.netlify/functions/zoho-invoices';
 var fbDb = null, session = null, settings = {}, customerMop = {};
+var deposits = {}, mkPhotos = [], photoTargetDep = '';
 var invoices = [], marks = {}, stateFilter = 'unpaid', selected = {}, markTarget = [], markStatus = '';
 var loading = false, loadedAt = 0, loadError = '', hasMore = false, toastTimer = null;
-var STATUS_LABEL = { unpaid: 'Not yet paid', todeposit: 'To deposit', paid: 'Paid in Zoho', deposited: 'Deposited', cancelled: 'Cancelled' };
+var STATUS_LABEL = { reset: 'Back to what Zoho says', unpaid: 'Not yet paid', todeposit: 'To deposit', paid: 'Paid in Zoho', deposited: 'Deposited', cancelled: 'Cancelled' };
 
 function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function doLogout() { gcapSaveSession(null); location.href = 'index.html'; }
@@ -279,6 +311,7 @@ function startFirebase() {
     if (typeof loadInventory === 'function') loadInventory();
     fbDb.ref('gcap/customerMop').on('value', function(snap) { customerMop = snap.val() || {}; renderInvoices(); });
     fbDb.ref('gcap/invoiceMarks').on('value', function(snap) { marks = snap.val() || {}; renderInvoices(); });
+    fbDb.ref('gcap/invoiceDeposits').on('value', function(snap) { deposits = snap.val() || {}; renderInvoices(); });
   });
   firebase.auth().signInAnonymously().catch(function() { showNotice('Could not connect. Check your internet and refresh.'); });
 }
@@ -289,14 +322,16 @@ function setStateFilter(v) {
   Array.prototype.forEach.call(document.querySelectorAll('#stateSeg button'), function(b) { b.classList.toggle('active', b.getAttribute('data-v') === v); });
   renderInvoices();
 }
-function inRange(inv) {
+function dateInRange(d) {
   var r = document.getElementById('range').value;
-  if (r === 'all' || !inv.date) return true;
+  if (r === 'all' || !d) return true;
   var today = todayEt();
-  if (r === 'month') return inv.date.slice(0, 7) === today.slice(0, 7);
+  if (r === 'month') return d.slice(0, 7) === today.slice(0, 7);
   var cutoff = gcapEt.shiftKey ? gcapEt.shiftKey(today, -Number(r)) : '0000-00-00';
-  return inv.date >= cutoff;
+  return d >= cutoff;
 }
+/* a deposited invoice is placed by the day it was deposited; everything else by the day it was sent */
+function inRange(inv) { var m = markOf(inv.id); return dateInRange(m && m.status === 'deposited' && m.depositDate ? m.depositDate : inv.date); }
 function baseList() {
   var q = document.getElementById('q').value.trim().toLowerCase();
   var mop = document.getElementById('mopFilter').value;
@@ -333,6 +368,7 @@ function renderInvoices() {
   meta.textContent = loading ? 'Loading from Zoho…' : (list.length + ' invoice' + (list.length === 1 ? '' : 's') + (loadedAt ? ' • updated ' + fmtWhen(loadedAt) : '') + (hasMore ? ' • newest 600 loaded' : ''));
   showNotice(loadError);
   var el = document.getElementById('invList');
+  if (stateFilter === 'deposited') { var gs = depositGroups(); meta.textContent = gs.length + ' deposit' + (gs.length === 1 ? '' : 's') + ' • ' + money(gs.reduce(function(a, g) { return a + g.total; }, 0)) + (loadedAt ? ' • invoices updated ' + fmtWhen(loadedAt) : ''); el.innerHTML = depositedViewHtml(gs); updateBulk(); return; }
   if (loading && !invoices.length) { el.innerHTML = '<div class="hist-empty">Loading invoices from Zoho…</div>'; updateBulk(); return; }
   if (loadError && !invoices.length) { el.innerHTML = ''; updateBulk(); return; }
   if (!list.length) { el.innerHTML = '<div class="hist-empty">' + (stateFilter === 'unpaid' ? 'Nothing waiting — every invoice here is paid, deposited or cancelled. 🎉' : 'No invoices here.') + '</div>'; updateBulk(); return; }
@@ -369,49 +405,186 @@ function updateBulk() {
   bar.classList.toggle('show', n > 0);
   document.getElementById('bulkCount').textContent = n + ' selected • ' + money(sum(invoices.filter(function(i) { return selected[i.id]; })));
 }
-function findInvoice(id) { return invoices.find(function(i) { return i.id === id; }); }
+function findInvoice(id) {
+  var inv = invoices.find(function(i) { return i.id === id; });
+  if (inv) return inv;
+  var m = marks[id];   // an invoice that has dropped out of the newest-600 list still has its saved copy
+  return m ? { id: id, number: m.number, customer: m.customer, total: m.total || 0, date: m.date, zohoStatus: '', customFields: [] } : null;
+}
 function openMark(ids, status) {
   if (!canMark()) return;
   markTarget = ids || selectedIds();
   if (!markTarget.length) return;
-  // clicking the status an invoice already has does nothing (a deposited one can be re-opened to edit its note)
-  if (ids && ids.length === 1 && statusOf(findInvoice(ids[0])) === status && status !== 'deposited') return;
+  if (ids && ids.length === 1 && statusOf(findInvoice(ids[0])) === status) { if (status === 'deposited') { setStateFilter('deposited'); showToast('Already deposited — its deposit is shown here.', ''); } return; }
   markStatus = status;
   var list = markTarget.map(findInvoice).filter(Boolean), total = sum(list);
-  var one = list.length === 1 ? list[0] : null, prior = one ? (markOf(one.id) || {}) : {};
-  document.getElementById('mkTitle').textContent = ({ deposited: '✅ Mark as deposited', cancelled: '✖ Cancel invoice', unpaid: '⏳ Not yet paid' })[status];
+  var one = list.length === 1 ? list[0] : null;
+  document.getElementById('mkTitle').textContent = ({ deposited: '🏦 Record deposit', cancelled: '✖ Cancel invoice', unpaid: '⏳ Not yet paid', reset: '↩ Take out of the deposit' })[status];
   document.getElementById('mkSub').textContent = one ? one.customer + ' • ' + one.number + ' • ' + money(one.total) : list.length + ' invoices • ' + money(total);
   document.getElementById('mkDepositFields').style.display = status === 'deposited' ? '' : 'none';
-  document.getElementById('mkDate').value = prior.depositDate || todayEt();
-  document.getElementById('mkRef').value = prior.ref || '';
-  document.getElementById('mkNote').value = prior.note || '';
+  document.getElementById('mkDate').value = todayEt();
+  document.getElementById('mkRef').value = '';
+  mkPhotos = []; renderMkThumbs();
+  document.getElementById('mkNote').value = '';
   document.getElementById('mkNoteLabel').textContent = status === 'cancelled' ? 'Why was it cancelled? *' : 'Note';
   document.getElementById('mkMsg').textContent = '';
   document.getElementById('mkSave').disabled = false;
   document.getElementById('markModal').classList.add('open');
 }
+
+/* ---- photos: shrunk to 1200px and stored with the deposit ---- */
+var DEP_MAX_PHOTOS = 4;
+function shrinkPhoto(file, cb) {
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    var img = new Image();
+    img.onload = function() {
+      var scale = Math.min(1, 1200 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL('image/jpeg', 0.78));
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function renderMkThumbs() {
+  document.getElementById('mkThumbs').innerHTML = mkPhotos.map(function(p, i) { return '<div style="position:relative;"><img src="' + p + '" alt="deposit photo"><button type="button" title="Remove" onclick="mkPhotos.splice(' + i + ', 1); renderMkThumbs();" style="position:absolute; top:2px; right:2px; border:0; border-radius:99px; background:rgba(0,0,0,.7); color:#fff; width:22px; height:22px; cursor:pointer;">✕</button></div>'; }).join('');
+}
+function mkPhotoChosen(input) {
+  var file = input.files && input.files[0]; input.value = '';
+  if (!file) return;
+  if (mkPhotos.length >= DEP_MAX_PHOTOS) { showToast('Up to ' + DEP_MAX_PHOTOS + ' photos per deposit.', 'red'); return; }
+  shrinkPhoto(file, function(url) { mkPhotos.push(url); renderMkThumbs(); });
+}
+/* add a photo to a deposit that is already saved */
+function pickDepPhoto(depId) { photoTargetDep = depId; document.getElementById('depPhotoInput').click(); }
+function depPhotoChosen(input) {
+  var file = input.files && input.files[0]; input.value = '';
+  var id = photoTargetDep; if (!file || !id || !fbDb) return;
+  shrinkPhoto(file, function(url) {
+    fbDb.ref('gcap/invoiceDepositPhotos/' + id).once('value').then(function(snap) {
+      var arr = snap.val() || []; if (!Array.isArray(arr)) arr = Object.keys(arr).map(function(k) { return arr[k]; });
+      if (arr.length >= DEP_MAX_PHOTOS) { showToast('Up to ' + DEP_MAX_PHOTOS + ' photos per deposit.', 'red'); return; }
+      arr.push(url);
+      var u = {}; u['gcap/invoiceDepositPhotos/' + id] = arr; u['gcap/invoiceDeposits/' + id + '/photoCount'] = arr.length;
+      return fbDb.ref().update(u).then(function() { showToast('Photo added.', 'green'); });
+    }).catch(function() { showToast('Could not save the photo — check your connection.', 'red'); });
+  });
+}
+function viewDepPhotos(id) {
+  var d = deposits[id]; if (!d || !fbDb) return;
+  document.getElementById('phTitle').textContent = 'Deposit ' + (d.txn ? '#' + d.txn : '') + ' — ' + fmtDate(d.date);
+  document.getElementById('phSub').textContent = money(d.total) + ' • ' + (d.count || 0) + ' invoice' + (d.count === 1 ? '' : 's');
+  document.getElementById('phBody').innerHTML = '<div class="hist-empty">Loading…</div>';
+  document.getElementById('photoModal').classList.add('open');
+  fbDb.ref('gcap/invoiceDepositPhotos/' + id).once('value').then(function(snap) {
+    var arr = snap.val() || []; if (!Array.isArray(arr)) arr = Object.keys(arr).map(function(k) { return arr[k]; });
+    document.getElementById('phBody').innerHTML = arr.length ? arr.map(function(u) { return '<img src="' + u + '" alt="deposit photo" style="max-width:100%; border-radius:10px; border:1px solid var(--glass-border);">'; }).join('') : '<div class="hist-empty">No photo was saved for this deposit.</div>';
+  }).catch(function() { document.getElementById('phBody').innerHTML = '<div class="hist-empty">Could not load the photos.</div>'; });
+}
+
+/* ---- deposits: one date + one transaction # each, listed under their own date ---- */
+function depositGroups() {
+  var q = document.getElementById('q').value.trim().toLowerCase();
+  var list = Object.keys(deposits).map(function(id) {
+    var d = deposits[id] || {}, invs = Object.keys(d.invoices || {}).map(function(k) { return { id: k, number: d.invoices[k].number, customer: d.invoices[k].customer, total: Number(d.invoices[k].total) || 0 }; });
+    return { id: id, date: d.date || '', txn: d.txn || '', total: Number(d.total) || invs.reduce(function(a, i) { return a + i.total; }, 0), invoices: invs, by: d.by, at: d.at, note: d.note, photoCount: d.photoCount || 0, legacy: false };
+  });
+  /* invoices marked deposited before deposits existed: grouped by their date + number, never across dates */
+  var legacy = {};
+  Object.keys(marks).forEach(function(id) {
+    var m = marks[id]; if (!m || m.status !== 'deposited' || m.depositId) return;
+    var k = (m.depositDate || '') + '|' + (m.ref || '');
+    var g = legacy[k] = legacy[k] || { id: 'legacy:' + k, date: m.depositDate || '', txn: m.ref || '', total: 0, invoices: [], by: m.by, at: m.at, note: '', photoCount: 0, legacy: true };
+    g.invoices.push({ id: id, number: m.number, customer: m.customer, total: Number(m.total) || 0 }); g.total += Number(m.total) || 0;
+  });
+  list = list.concat(Object.keys(legacy).map(function(k) { return legacy[k]; }));
+  return list.filter(function(g) {
+    if (!dateInRange(g.date)) return false;
+    if (!q) return true;
+    return (g.txn + ' ' + (g.note || '') + ' ' + g.invoices.map(function(i) { return i.customer + ' ' + i.number; }).join(' ')).toLowerCase().indexOf(q) !== -1;
+  }).sort(function(a, b) { return (b.date > a.date ? 1 : b.date < a.date ? -1 : 0) || ((b.at || 0) - (a.at || 0)); });
+}
+function dayLabel(d) {
+  if (!d) return 'No date';
+  var dt = new Date(d + 'T12:00:00');
+  return isNaN(dt) ? fmtDate(d) : dt.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+}
+function depositedViewHtml(groups) {
+  if (!groups.length) return '<div class="hist-empty">No deposits in this range yet. Mark paid checks as deposited and they\'ll be listed here by date.</div>';
+  var out = '', day = null, dayGroups = [];
+  function flush() {
+    if (day === null) return;
+    out += '<div class="dep-date"><b>' + escapeHtml(dayLabel(day)) + '</b><span>' + dayGroups.length + ' deposit' + (dayGroups.length === 1 ? '' : 's') + ' • ' + money(dayGroups.reduce(function(a, g) { return a + g.total; }, 0)) + '</span></div>' + dayGroups.map(depositCardHtml).join('');
+  }
+  groups.forEach(function(g) { if (g.date !== day) { flush(); day = g.date; dayGroups = []; } dayGroups.push(g); });
+  flush();
+  return out;
+}
+function depositCardHtml(g) {
+  var gid = escapeHtml(g.id);
+  return '<div class="dep-card"><div class="dep-head"><span class="dep-txn">🏦 Transaction # ' + (g.txn ? escapeHtml(g.txn) : '<i style="color:var(--text-soft);">not recorded</i>') + '</span>' +
+    '<span class="dep-total">' + money(g.total) + '</span></div>' +
+    '<div class="dep-meta">' + g.invoices.length + ' invoice' + (g.invoices.length === 1 ? '' : 's') + (g.by ? ' • recorded by ' + escapeHtml(g.by) : '') + (g.at ? ' • ' + fmtWhen(g.at) : '') + (g.note ? ' • ' + escapeHtml(g.note) : '') + '</div>' +
+    g.invoices.map(function(i) { return '<div class="dep-inv"><span class="c">' + escapeHtml(i.customer) + '</span><span class="n">' + escapeHtml(i.number) + '</span><b>' + money(i.total) + '</b>' + (canMark() ? '<a onclick="openMark([\'' + escapeHtml(i.id) + '\'], \'reset\')" title="Take this invoice out of the deposit">remove</a>' : '') + '</div>'; }).join('') +
+    (g.legacy ? '<div class="dep-meta" style="margin-top:6px;">Recorded before deposits kept photos.</div>' : '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">' +
+      '<button class="btn btn-navy btn-sm" onclick="viewDepPhotos(\'' + gid + '\')">📷 ' + (g.photoCount ? 'View check photo' + (g.photoCount > 1 ? 's (' + g.photoCount + ')' : '') : 'No photo yet') + '</button>' +
+      (canMark() ? '<button class="btn btn-ghost btn-sm" onclick="pickDepPhoto(\'' + gid + '\')">＋ Add photo</button>' : '') + '</div>') +
+    '</div>';
+}
+
+/* take invoices out of the deposit they were in (they are being moved or un-deposited) */
+function detachFromDeposits(ids, up) {
+  var byDep = {};
+  ids.forEach(function(id) { var m = marks[id]; if (m && m.status === 'deposited' && m.depositId) (byDep[m.depositId] = byDep[m.depositId] || []).push(id); });
+  Object.keys(byDep).forEach(function(depId) {
+    var d = deposits[depId]; if (!d) return;
+    var remaining = Object.keys(d.invoices || {}).filter(function(i) { return byDep[depId].indexOf(i) === -1; });
+    var base = 'gcap/invoiceDeposits/' + depId;
+    if (!remaining.length) { up[base] = null; up['gcap/invoiceDepositPhotos/' + depId] = null; return; }
+    byDep[depId].forEach(function(i) { up[base + '/invoices/' + i] = null; });
+    up[base + '/total'] = Math.round(remaining.reduce(function(a, i) { return a + (Number(d.invoices[i].total) || 0); }, 0) * 100) / 100;
+    up[base + '/count'] = remaining.length;
+  });
+}
 function confirmMark() {
-  var note = document.getElementById('mkNote').value.trim(), ref = document.getElementById('mkRef').value.trim(), date = document.getElementById('mkDate').value;
+  var note = document.getElementById('mkNote').value.trim(), txn = document.getElementById('mkRef').value.trim(), date = document.getElementById('mkDate').value;
   var msg = document.getElementById('mkMsg');
   if (markStatus === 'cancelled' && !note) { msg.textContent = 'Please say why it was cancelled.'; return; }
-  if (markStatus === 'deposited' && !date) { msg.textContent = 'Pick the deposit date.'; return; }
+  if (markStatus === 'deposited') {
+    if (!date) { msg.textContent = 'Pick the deposit date.'; return; }
+    if (!txn) { msg.textContent = 'Enter the transaction number from the deposit.'; return; }
+    if (!mkPhotos.length) { msg.textContent = 'Add a photo of the deposited check(s) — take it the day you deposit.'; return; }
+  }
   if (!fbDb) { msg.textContent = 'Not connected yet — try again in a moment.'; return; }
   var now = Date.now(), up = {};
   var list = markTarget.map(findInvoice).filter(Boolean);
+  detachFromDeposits(list.map(function(i) { return i.id; }), up);
+  var depId = null;
+  if (markStatus === 'deposited') {
+    depId = fbDb.ref().push().key;
+    var dep = { date: date, txn: txn, total: Math.round(sum(list) * 100) / 100, count: list.length, invoices: {}, by: who(), at: now, note: note || null, photoCount: mkPhotos.length };
+    list.forEach(function(inv) { dep.invoices[inv.id] = { number: inv.number, customer: inv.customer, total: inv.total }; });
+    up['gcap/invoiceDeposits/' + depId] = dep;
+    up['gcap/invoiceDepositPhotos/' + depId] = mkPhotos.slice();
+  }
   list.forEach(function(inv) {
     var base = 'gcap/invoiceMarks/' + inv.id + '/';
     var key = fbDb.ref().push().key;
-    up[base + 'status'] = markStatus; up[base + 'at'] = now; up[base + 'by'] = who();
+    up[base + 'status'] = markStatus === 'reset' ? null : markStatus; up[base + 'at'] = now; up[base + 'by'] = who();
     up[base + 'note'] = note || null;
     up[base + 'depositDate'] = markStatus === 'deposited' ? date : null;
-    up[base + 'ref'] = markStatus === 'deposited' ? (ref || null) : null;
+    up[base + 'ref'] = markStatus === 'deposited' ? txn : null;
+    up[base + 'depositId'] = depId;
     up[base + 'number'] = inv.number; up[base + 'customer'] = inv.customer; up[base + 'total'] = inv.total; up[base + 'date'] = inv.date;
-    up[base + 'history/' + key] = { at: now, by: who(), text: STATUS_LABEL[markStatus] + (markStatus === 'deposited' ? ' ' + fmtDate(date) + (ref ? ' (' + ref + ')' : '') : '') + (note ? ' — ' + note : '') };
+    up[base + 'history/' + key] = { at: now, by: who(), text: STATUS_LABEL[markStatus] + (markStatus === 'deposited' ? ' ' + fmtDate(date) + ' — transaction # ' + txn : '') + (note ? ' — ' + note : '') };
   });
   document.getElementById('mkSave').disabled = true;
   fbDb.ref().update(up).then(function() {
-    closeModal('markModal'); selected = {};
-    showToast(list.length + ' invoice' + (list.length === 1 ? '' : 's') + ' → ' + STATUS_LABEL[markStatus], 'green');
+    closeModal('markModal'); selected = {}; mkPhotos = [];
+    showToast(markStatus === 'deposited' ? 'Deposit saved: ' + list.length + ' invoice' + (list.length === 1 ? '' : 's') + ' • ' + money(sum(list)) + ' • #' + txn : list.length + ' invoice' + (list.length === 1 ? '' : 's') + ' → ' + STATUS_LABEL[markStatus], 'green');
+    if (markStatus === 'deposited') setStateFilter('deposited');
   }).catch(function(e) {
     document.getElementById('mkSave').disabled = false;
     msg.textContent = 'Could not save: ' + (e && e.message || 'check your connection.');
@@ -420,7 +593,7 @@ function confirmMark() {
 
 /* ---------- export ---------- */
 function downloadInvoicesCsv() {
-  var cols = ['Invoice#', 'Customer', 'Date sent', 'Due date', 'Total', 'Payment type', 'Status', 'Deposit date', 'Check # / slip', 'Note', 'Marked by', 'Marked at', 'Zoho status', 'Reference', 'Sales order'];
+  var cols = ['Invoice#', 'Customer', 'Date sent', 'Due date', 'Total', 'Payment type', 'Status', 'Deposit date', 'Transaction #', 'Note', 'Marked by', 'Marked at', 'Zoho status', 'Reference', 'Sales order'];
   var rows = baseList().map(function(i) {
     var m = markOf(i.id) || {};
     return [i.number, i.customer, fmtDate(i.date), fmtDate(i.dueDate), i.total, invMop(i), STATUS_LABEL[statusOf(i)], fmtDate(m.depositDate), m.ref, m.note, m.by, fmtWhen(m.at), i.zohoStatus, i.reference, i.soNumber];
