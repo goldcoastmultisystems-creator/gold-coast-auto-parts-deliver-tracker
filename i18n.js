@@ -422,7 +422,8 @@
     'We have theirs': 'Tenemos el de ellos', 'They have ours': 'Tienen el nuestro', 'We have their certificate': 'Tenemos su certificado', 'Both done': 'Ambos listos',
     '❗ We still need theirs': '❗ Nos falta el de ellos', '📤 They still need ours': '📤 Les falta el nuestro', '✅ Both done': '✅ Ambos listos',
     'Any status': 'Cualquier estado', 'No status yet': 'Sin estado', 'WILL SEND TODAY': 'LO ENVIARÁ HOY', 'CALL BACK': 'LLAMAR DE NUEVO', 'VOICEMAIL': 'BUZÓN DE VOZ', 'ALREADY SENT': 'YA ENVIADO',
-    'Paste from your sheet': 'Pegar desde tu hoja', 'Add them': 'Agregarlos', '🗑 Delete': '🗑 Eliminar', 'Search customer, phone or note…': 'Buscar cliente, teléfono o nota…' });
+    'Paste from your sheet': 'Pegar desde tu hoja', 'Add them': 'Agregarlos', '🗑 Delete': '🗑 Eliminar', 'Search customer, phone or note…': 'Buscar cliente, teléfono o nota…',
+    '🔎 Compare with Zoho': '🔎 Comparar con Zoho', 'Customers in Zoho Inventory': 'Clientes en Zoho Inventory', 'Customers in Zoho': 'Clientes en Zoho', 'Not on the list yet': 'Aún no están en la lista', 'Select all': 'Seleccionar todo', 'Select none': 'Ninguno', '↻ Reload': '↻ Recargar', 'Add selected': 'Agregar seleccionados', 'Marked tax-exempt in Zoho': 'Exentos de impuesto en Zoho' });
 
   /* ---------------- phrases with changing parts ---------------- */
   var ST = { 'pending': 'pendiente', 'en route': 'en camino', 'at location': 'en el lugar', 'completed': 'completada', 'postponed': 'pospuesta', 'returned part': 'pieza devuelta', 'returned': 'devuelta' };

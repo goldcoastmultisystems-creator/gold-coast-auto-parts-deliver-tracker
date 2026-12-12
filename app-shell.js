@@ -23,7 +23,7 @@
     { id: 'help', label: 'Help', re: /openAssistantModal|openTraining/ },
     { id: 'admin', label: 'Admin', re: /openTeamModal/ }
   ];
-  var ICONS = { openHistory: '🕘', shareList: '↗', printReport: '📊', openPartsList: '📋', openPartsToPurchase: '🛒', downloadCasesCsv: '⬇', downloadInvoicesCsv: '⬇', downloadTaxCsv: '⬇', openImport: '📋', openChecklist: '✅' };
+  var ICONS = { openHistory: '🕘', shareList: '↗', printReport: '📊', openPartsList: '📋', openPartsToPurchase: '🛒', downloadCasesCsv: '⬇', downloadInvoicesCsv: '⬇', downloadTaxCsv: '⬇', openImport: '📋', openZohoCustomers: '🔎', openChecklist: '✅' };
   var LINK_OR_LOGOUT = /location\.href|goToCases\(|doLogout/;
 
   var CSS =

@@ -89,6 +89,19 @@ html[data-theme="light"] .update-toast { background: #fff; }
 .st-act { display: flex; gap: 6px; }
 .st-act button { background: transparent; border: 1px solid var(--glass-border); color: var(--text-soft); border-radius: 8px; padding: 6px 9px; cursor: pointer; font-size: 12px; }
 .st-act button:hover { color: var(--text); border-color: var(--glass-border-gold); }
+.zo-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.zo-pill { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 10px; padding: 8px 12px; font-size: 12px; color: var(--text-soft); }
+.zo-pill b { display: block; font-size: 18px; color: var(--text); }
+.zo-pill.warn b { color: var(--amber); } .zo-pill.good b { color: var(--green); }
+.zo-list { max-height: 46vh; overflow-y: auto; border: 1px solid var(--glass-border); border-radius: 10px; margin: 8px 0; }
+.zo-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-bottom: 1px solid var(--glass-border); cursor: pointer; }
+.zo-item:last-child { border-bottom: 0; }
+.zo-item input { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--gold); flex-shrink: 0; }
+.zo-item .n { font-weight: 700; font-size: 13px; }
+.zo-item .s { font-size: 11.5px; color: var(--text-soft); }
+.tag { display: inline-block; font-size: 10.5px; font-weight: 800; padding: 1px 7px; border-radius: 99px; margin-left: 6px; border: 1px solid currentColor; vertical-align: middle; }
+.tag.exempt { color: var(--blue); }
+.modal.zo { max-width: 720px; }
 @media (max-width: 640px) { .row2 { grid-template-columns: 1fr; } .st-status { width: 100%; } }
 </style>
 </head>
@@ -101,6 +114,7 @@ html[data-theme="light"] .update-toast { background: #fff; }
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
     <button class="hdr-btn primary" onclick="openAddCustomer()">＋ Add customer</button>
     <button class="hdr-btn" onclick="openImport()">📋 Paste from sheet</button>
+    <button class="hdr-btn" onclick="openZohoCustomers()">🔎 Compare with Zoho</button>
     <button class="hdr-btn" onclick="downloadTaxCsv()">⬇ CSV</button>
     <button class="hdr-btn" onclick="openTraining()">🎓 Training</button>
     <button class="hdr-btn" onclick="location.href='index.html'">🚚 Delivery Board</button>
@@ -163,6 +177,20 @@ html[data-theme="light"] .update-toast { background: #fff; }
   </div>
 </div>
 
+<!-- Customers in Zoho Inventory -->
+<div class="modal-backdrop" id="zohoModal">
+  <div class="modal zo">
+    <h3>Customers in Zoho Inventory</h3>
+    <p class="modal-sub" id="zoSub">Compared with this year's list.</p>
+    <div id="zoBody"><div class="hist-empty">Loading customers from Zoho…</div></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('zohoModal')">Close</button>
+      <button class="btn btn-ghost" onclick="loadZohoCustomers(true)">↻ Reload</button>
+      <button class="btn btn-gold" id="zoAdd" onclick="addSelectedZoho()" disabled>Add selected</button>
+    </div>
+  </div>
+</div>
+
 <div class="update-toast" id="updateToast"><span id="updateToastMsg"></span></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
@@ -181,6 +209,8 @@ var FIREBASE_CONFIG = {
    theirs = we have THEIR sales tax certificate for that year; ours = they have OURS. A new year starts a fresh list. */
 var STATUSES = ['WILL SEND TODAY', 'CALL BACK', 'VOICEMAIL', 'ALREADY SENT'];
 var STATUS_CLASS = { 'WILL SEND TODAY': 's-willsend', 'CALL BACK': 's-callback', 'VOICEMAIL': 's-voicemail', 'ALREADY SENT': 's-sent' };
+var CUSTOMERS_ENDPOINT = '/.netlify/functions/zoho-customers';
+var zo = { list: [], loading: false, error: '', hasMore: false, loaded: false, sel: {}, q: '' };
 var fbDb = null, session = null, rows = {}, year = '', yearRef = null, viewFilter = 'all', editId = '', toastTimer = null;
 
 function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -275,6 +305,7 @@ function rowHtml(r) {
   var sc = STATUS_CLASS[r.status] || '';
   return '<div class="st-row"><div class="st-main"><div class="st-name">' + escapeHtml(r.name) + '</div>' +
     (phone ? '<div class="st-phone"><a href="tel:' + escapeHtml(phone.replace(/[^0-9+]/g, '')) + '">📞 ' + escapeHtml(phone) + '</a></div>' : '') +
+    (zohoTag(r)) +
     (r.note ? '<div class="st-note">' + escapeHtml(r.note) + '</div>' : '') +
     (r.at ? '<div class="st-note">updated ' + escapeHtml(whenStr(r.at)) + (r.by ? ' by ' + escapeHtml(r.by) : '') + '</div>' : '') + '</div>' +
     '<select class="st-status ' + sc + '" onchange="setStatus(\'' + id + '\', this.value)"><option value="">STATUS</option>' + STATUSES.map(function(s) { return '<option' + (r.status === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
@@ -352,6 +383,98 @@ function copyFromPrevious() {
     ids.forEach(function(k) { var o = old[k]; if (!o || !o.name) return; var id = base.push().key; up[id] = { name: o.name, phone: o.phone || null, theirs: false, ours: false, by: who(), at: now }; });
     return base.update(up).then(function() { showToast(Object.keys(up).length + ' customers copied from ' + prev + ' — certificates start unchecked', 'green', 5000); });
   }).catch(function() { showToast("Couldn't copy — check your connection.", 'red'); });
+}
+
+/* ---------- compare with the customers in Zoho Inventory ---------- */
+function nameKey(s) {
+  return String(s || '').toUpperCase().replace(/&/g, ' AND ').replace(/[^A-Z0-9 ]+/g, ' ').replace(/\b(INC|LLC|L L C|CORP|CORPORATION|CO|COMPANY|LTD|THE)\b/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function authPayload() {
+  var a = session && session.auth;
+  if (!a) return null;
+  return a.type === 'owner' ? { type: 'owner', email: a.email, password: a.password } : { type: 'team', memberId: a.memberId, pin: a.pin };
+}
+function zohoMatch(r) {
+  if (!zo.loaded) return null;
+  var k = nameKey(r.name);
+  return zo.list.find(function(c) { return (r.zohoId && c.id === r.zohoId) || nameKey(c.name) === k || (c.company && nameKey(c.company) === k); }) || null;
+}
+function zohoTag(r) {
+  var c = zohoMatch(r); if (!c) return '';
+  var ex = c.isTaxable === false || c.taxExemption;
+  return ex ? '<div class="st-note"><span class="tag exempt" title="Zoho has this customer marked as not taxed' + (c.taxExemption ? ' (' + escapeHtml(c.taxExemption) + ')' : '') + '">🏷 Tax-exempt in Zoho</span></div>' : '';
+}
+function openZohoCustomers() {
+  document.getElementById('zohoModal').classList.add('open');
+  if (!zo.loaded && !zo.loading) loadZohoCustomers(); else renderZoho();
+}
+function loadZohoCustomers(force) {
+  if (zo.loading) return;
+  var auth = authPayload();
+  if (!auth) { zo.error = 'Log out and log back in once so your login can be used for Zoho.'; renderZoho(); return; }
+  zo.loading = true; zo.error = ''; if (force) zo.loaded = false; renderZoho();
+  fetch(CUSTOMERS_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auth: auth }) })
+    .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, d: d }; }); })
+    .then(function(res) {
+      if (!res.ok || !res.d.ok) zo.error = ((res.d && res.d.error) || 'Could not load the Zoho customers.') + (res.d && res.d.detail ? '  [' + res.d.detail + ']' : '');
+      else { zo.list = res.d.customers || []; zo.hasMore = !!res.d.hasMore; zo.loaded = true; zo.sel = {}; zoMissing().forEach(function(c) { zo.sel[c.id] = true; }); }
+    })
+    .catch(function() { zo.error = "Couldn't reach Zoho. Check your connection and try again."; })
+    .then(function() { zo.loading = false; renderZoho(); renderList(); });
+}
+function zoMissing() {
+  var have = {}; listOf().forEach(function(r) { have[nameKey(r.name)] = true; if (r.zohoId) have['#' + r.zohoId] = true; });
+  return zo.list.filter(function(c) { return c.status !== 'inactive' && !have[nameKey(c.name)] && !(c.company && have[nameKey(c.company)]) && !have['#' + c.id]; });
+}
+function zoNotInZoho() { return listOf().filter(function(r) { return !zohoMatch(r); }); }
+function zoPhoneFixes() { return listOf().map(function(r) { var c = zohoMatch(r); return c && c.phone && !String(r.phone || '').trim() ? { r: r, c: c } : null; }).filter(Boolean); }
+function renderZoho() {
+  var body = document.getElementById('zoBody'), addBtn = document.getElementById('zoAdd');
+  addBtn.disabled = true;
+  if (zo.loading) { body.innerHTML = '<div class="hist-empty">Loading customers from Zoho…</div>'; return; }
+  if (zo.error) { body.innerHTML = '<div class="notice">' + escapeHtml(zo.error) + '</div>'; return; }
+  if (!zo.loaded) { body.innerHTML = ''; return; }
+  var missing = zoMissing(), q = zo.q.toLowerCase().split(/\s+/).filter(Boolean);
+  var shown = missing.filter(function(c) { var h = (c.name + ' ' + c.phone + ' ' + c.email).toLowerCase(); return q.every(function(t) { return h.indexOf(t) !== -1; }); });
+  var onList = listOf().length - zoNotInZoho().length, exempt = zo.list.filter(function(c) { return c.isTaxable === false || c.taxExemption; }).length, fixes = zoPhoneFixes();
+  var picked = missing.filter(function(c) { return zo.sel[c.id]; }).length;
+  body.innerHTML =
+    '<div class="zo-pills"><div class="zo-pill"><b>' + zo.list.length + '</b>Customers in Zoho' + (zo.hasMore ? ' (first ' + zo.list.length + ')' : '') + '</div>' +
+      '<div class="zo-pill good"><b>' + onList + '</b>Already on your ' + year + ' list</div>' +
+      '<div class="zo-pill warn"><b>' + missing.length + '</b>Not on the list yet</div>' +
+      (exempt ? '<div class="zo-pill"><b>' + exempt + '</b>Marked tax-exempt in Zoho</div>' : '') + '</div>' +
+    (missing.length ? '<div class="controls" style="margin-bottom:0;"><input id="zoQ" type="search" placeholder="Search these customers…" value="' + escapeHtml(zo.q) + '" oninput="zo.q = this.value; renderZoho(); var i = document.getElementById(\'zoQ\'); i.focus(); i.setSelectionRange(i.value.length, i.value.length);">' +
+      '<button class="btn btn-ghost btn-sm" onclick="zoSelect(true)">Select all</button><button class="btn btn-ghost btn-sm" onclick="zoSelect(false)">Select none</button></div>' +
+      '<div class="zo-list">' + (shown.length ? shown.map(function(c) {
+        return '<label class="zo-item"><input type="checkbox"' + (zo.sel[c.id] ? ' checked' : '') + ' onchange="zoToggle(\'' + escapeHtml(c.id) + '\', this.checked)"><div><div class="n">' + escapeHtml(c.name) + (c.isTaxable === false || c.taxExemption ? '<span class="tag exempt">tax-exempt</span>' : '') + '</div>' +
+          '<div class="s">' + [c.phone, c.email].filter(Boolean).map(escapeHtml).join(' • ') + (c.owes > 0 ? ' • owes $' + c.owes.toFixed(2) : '') + '</div></div></label>';
+      }).join('') : '<div class="hist-empty">No match.</div>') + '</div>'
+      : '<div class="hist-empty" style="color:var(--green); font-style:normal;">✓ Every active Zoho customer is already on your ' + year + ' list.</div>') +
+    (fixes.length ? '<div style="margin:10px 0;"><button class="btn btn-ghost btn-sm" onclick="fillPhones()">☎ Fill ' + fixes.length + ' missing phone number' + (fixes.length === 1 ? '' : 's') + ' from Zoho</button></div>' : '') +
+    (zoNotInZoho().length ? '<details style="margin-top:10px;"><summary style="cursor:pointer; font-size:12.5px; color:var(--text-soft);">' + zoNotInZoho().length + ' on your list but not found in Zoho (spelled differently, or not a customer there)</summary><div class="zo-list">' +
+      zoNotInZoho().map(function(r) { return '<div class="zo-item" style="cursor:default;"><div class="n">' + escapeHtml(r.name) + '</div></div>'; }).join('') + '</div></details>' : '');
+  addBtn.disabled = !picked; addBtn.textContent = picked ? 'Add ' + picked + ' to the ' + year + ' list' : 'Add selected';
+}
+function zoToggle(id, on) { zo.sel[id] = !!on; renderZoho(); }
+function zoSelect(on) {
+  var q = zo.q.toLowerCase().split(/\s+/).filter(Boolean);
+  zoMissing().forEach(function(c) { var h = (c.name + ' ' + c.phone + ' ' + c.email).toLowerCase(); if (q.every(function(t) { return h.indexOf(t) !== -1; })) zo.sel[c.id] = on; });
+  renderZoho();
+}
+function addSelectedZoho() {
+  var pick = zoMissing().filter(function(c) { return zo.sel[c.id]; });
+  if (!pick.length) return;
+  var base = fbDb.ref('gcap/salesTax/' + year), up = {}, now = Date.now();
+  pick.forEach(function(c) { var id = base.push().key; up[id] = { name: c.name, phone: c.phone || null, zohoId: c.id, theirs: false, ours: false, by: who(), at: now }; rows[id] = up[id]; });
+  base.update(up).then(function() { showToast(pick.length + (pick.length === 1 ? ' customer' : ' customers') + ' added from Zoho', 'green'); }).catch(function() { showToast("Couldn't save — check your connection.", 'red'); });
+  renderList(); renderZoho();
+}
+function fillPhones() {
+  var fixes = zoPhoneFixes(); if (!fixes.length) return;
+  var base = 'gcap/salesTax/' + year, up = {}, now = Date.now();
+  fixes.forEach(function(f) { up[f.r.id + '/phone'] = f.c.phone; up[f.r.id + '/zohoId'] = f.c.id; rows[f.r.id].phone = f.c.phone; });
+  fbDb.ref(base).update(up).then(function() { showToast(fixes.length + (fixes.length === 1 ? ' phone number' : ' phone numbers') + ' filled in', 'green'); }).catch(function() { showToast("Couldn't save — check your connection.", 'red'); });
+  renderList(); renderZoho();
 }
 
 function downloadTaxCsv() {
