@@ -416,6 +416,13 @@
     'Deposit date *': 'Fecha del depósito *', 'Transaction # *': 'N.º de transacción *', 'Photo of the deposited check(s) *': 'Foto del cheque depositado *', '📷 Add photo': '📷 Agregar foto',
     '🏦 Record deposit': '🏦 Registrar depósito', '＋ Add photo': '＋ Agregar foto', 'Deposit photos': 'Fotos del depósito', 'remove': 'quitar',
     'Grouped': 'Agrupado', 'Table': 'Tabla', '↗ Share list': '↗ Compartir lista' });
+  /* sales tax certificates page */
+  Object.assign(ES, { 'Sales Tax Certificates': 'Certificados de impuesto sobre ventas', '＋ Add customer': '＋ Agregar cliente', '📋 Paste from sheet': '📋 Pegar desde la hoja',
+    'Add customer': 'Agregar cliente', 'Edit customer': 'Editar cliente', 'Company name *': 'Nombre de la empresa *', 'Phone number': 'Teléfono', 'Status': 'Estado', 'Note': 'Nota',
+    'We have theirs': 'Tenemos el de ellos', 'They have ours': 'Tienen el nuestro', 'We have their certificate': 'Tenemos su certificado', 'Both done': 'Ambos listos',
+    '❗ We still need theirs': '❗ Nos falta el de ellos', '📤 They still need ours': '📤 Les falta el nuestro', '✅ Both done': '✅ Ambos listos',
+    'Any status': 'Cualquier estado', 'No status yet': 'Sin estado', 'WILL SEND TODAY': 'LO ENVIARÁ HOY', 'CALL BACK': 'LLAMAR DE NUEVO', 'VOICEMAIL': 'BUZÓN DE VOZ', 'ALREADY SENT': 'YA ENVIADO',
+    'Paste from your sheet': 'Pegar desde tu hoja', 'Add them': 'Agregarlos', '🗑 Delete': '🗑 Eliminar', 'Search customer, phone or note…': 'Buscar cliente, teléfono o nota…' });
 
   /* ---------------- phrases with changing parts ---------------- */
   var ST = { 'pending': 'pendiente', 'en route': 'en camino', 'at location': 'en el lugar', 'completed': 'completada', 'postponed': 'pospuesta', 'returned part': 'pieza devuelta', 'returned': 'devuelta' };

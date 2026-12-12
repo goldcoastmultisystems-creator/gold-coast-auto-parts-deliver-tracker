@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Gold Coast Auto Parts — Sales Tax Certificates</title>
+<link rel="icon" type="image/png" href="./favicon.png">
+<link rel="apple-touch-icon" href="./favicon.png">
+<script src="safe-store.js"></script>
+<script src="theme.js"></script>
+<script src="i18n.js"></script>
+<style>
+:root {
+  color-scheme: dark;
+  --void: #07070a;
+  --glass: rgba(255,255,255,0.045);
+  --glass-border: rgba(255,255,255,0.10); --glass-border-gold: rgba(212,164,65,0.45);
+  --gold: #d4a441; --gold-2: #f2d38a; --gold-ink: #1a1305;
+  --green: #34d399; --red: #f87171; --amber: #fbbf24; --blue: #60a5fa; --purple: #a78bfa;
+  --text: #f3f1ec; --text-soft: #a39d94;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(ellipse 900px 700px at 15% 0%, rgba(212,164,65,0.18), transparent 60%), var(--void); color: var(--text); min-height: 100vh; }
+header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--glass-border-gold); background: rgba(10,9,6,0.8); }
+header .brand { display: flex; align-items: center; gap: 12px; }
+header img { height: 34px; }
+header h1 { font-size: 15px; margin: 0; }
+header .sub { font-size: 11.5px; color: var(--gold-2); }
+.hdr-btn { background: var(--glass); border: 1px solid var(--glass-border); color: #fff; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.hdr-btn:hover { background: rgba(212,164,65,0.16); border-color: var(--glass-border-gold); }
+.hdr-btn.primary { background: linear-gradient(135deg, var(--gold), #b9862a); color: var(--gold-ink); border-color: transparent; }
+main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.stat { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px; text-align: center; color: inherit; font: inherit; cursor: pointer; }
+.stat:hover { border-color: var(--glass-border-gold); }
+.stat .num { font-size: 22px; font-weight: 800; }
+.stat .lbl { font-size: 11px; color: var(--text-soft); text-transform: uppercase; letter-spacing: .4px; margin-top: 2px; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+.controls input[type=search] { flex: 1 1 260px; border: 1px solid var(--glass-border); border-radius: 10px; padding: 10px 12px; font-size: 14px; background: rgba(255,255,255,0.06); color: var(--text); }
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--glass-border); border-radius: 10px; overflow: hidden; }
+.seg button { background: transparent; border: none; color: var(--text-soft); padding: 9px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.seg button.active { background: rgba(212,164,65,0.22); color: var(--gold-2); }
+.meta { font-size: 12px; color: var(--text-soft); margin-bottom: 8px; }
+.notice { background: rgba(251,191,36,0.12); border: 1px solid rgba(251,191,36,0.4); color: var(--amber); border-radius: 10px; padding: 12px 14px; font-size: 13px; margin-bottom: 12px; }
+.btn { border: none; border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-gold { background: linear-gradient(135deg, var(--gold), #b9862a); color: var(--gold-ink); }
+.btn-ghost { background: transparent; border: 1px solid var(--glass-border); color: var(--text-soft); }
+.btn-ghost:hover { border-color: rgba(255,255,255,0.25); color: var(--text); }
+.btn-red { background: rgba(248,113,113,0.14); border: 1px solid rgba(248,113,113,0.55); color: var(--red); }
+.btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
+.hist-empty { font-size: 12.5px; color: var(--text-soft); font-style: italic; padding: 14px 4px; }
+.modal-backdrop { position: fixed; inset: 0px; background: rgba(0,0,0,0.65); backdrop-filter: blur(6px); display: none; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow-y: auto; z-index: 50; }
+.modal-backdrop.open { display: flex; }
+.modal { background: rgba(20,17,12,0.94); border: 1px solid var(--glass-border-gold); box-shadow: 0 24px 80px rgba(0,0,0,0.6); border-radius: 18px; max-width: 560px; width: 100%; padding: 20px; margin-top: 20px; color: var(--text); }
+.modal h3 { margin: 0 0 6px; color: var(--gold-2); font-size: 16px; }
+.modal .modal-sub { font-size: 12.5px; color: var(--text-soft); margin: 0 0 14px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
+.edit-input { width: 100%; border: 1px solid var(--glass-border); border-radius: 8px; padding: 8px 10px; font-size: 13px; background: rgba(255,255,255,0.06); color: var(--text); font-family: inherit; }
+select.edit-input option { color: #111; }
+textarea.edit-input { min-height: 150px; resize: vertical; }
+.edit-label { display: block; font-size: 11.5px; font-weight: 700; color: var(--text-soft); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .3px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.update-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120px); background: rgba(20,17,12,0.96); border: 1px solid var(--glass-border-gold); color: var(--text); border-radius: 12px; padding: 12px 18px; font-size: 13px; z-index: 80; transition: transform .25s; max-width: 90vw; }
+.update-toast.show { transform: translateX(-50%) translateY(0); }
+.update-toast.green { border-color: rgba(52,211,153,0.6); }
+.update-toast.red { border-color: rgba(248,113,113,0.7); }
+html[data-theme="light"] .modal { background: rgba(255,255,255,0.98); }
+html[data-theme="light"] .update-toast { background: #fff; }
+/* customer rows */
+.st-row { display: flex; align-items: center; gap: 12px; padding: 12px 10px; border-bottom: 1px solid var(--glass-border); flex-wrap: wrap; }
+.st-row:hover { background: rgba(255,255,255,0.025); }
+.st-main { flex: 1 1 240px; min-width: 200px; }
+.st-name { font-weight: 800; font-size: 14.5px; }
+.st-phone { font-size: 12.5px; margin-top: 2px; }
+.st-phone a { color: var(--gold-2); text-decoration: none; }
+.st-note { font-size: 11.5px; color: var(--text-soft); margin-top: 3px; }
+.st-flags { display: flex; gap: 8px; flex-wrap: wrap; }
+.flag { cursor: pointer; font: inherit; font-size: 12px; font-weight: 800; padding: 7px 11px; border-radius: 10px; border: 1px solid var(--glass-border); background: transparent; color: var(--text-soft); white-space: nowrap; }
+.flag:hover { border-color: var(--glass-border-gold); }
+.flag.on { background: rgba(52,211,153,0.18); border-color: rgba(52,211,153,0.6); color: var(--green); }
+.st-status { min-width: 150px; font-weight: 800; font-size: 12px; border-radius: 8px; padding: 7px 8px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.06); color: var(--text); font-family: inherit; }
+.st-status.s-willsend { background: rgba(251,191,36,0.2); border-color: rgba(251,191,36,0.55); color: var(--amber); }
+.st-status.s-callback { background: rgba(167,139,250,0.22); border-color: rgba(167,139,250,0.55); color: var(--purple); }
+.st-status.s-voicemail { background: rgba(248,113,113,0.2); border-color: rgba(248,113,113,0.55); color: var(--red); }
+.st-status.s-sent { background: rgba(52,211,153,0.2); border-color: rgba(52,211,153,0.55); color: var(--green); }
+.st-status option { color: #111; background: #fff; }
+.st-act { display: flex; gap: 6px; }
+.st-act button { background: transparent; border: 1px solid var(--glass-border); color: var(--text-soft); border-radius: 8px; padding: 6px 9px; cursor: pointer; font-size: 12px; }
+.st-act button:hover { color: var(--text); border-color: var(--glass-border-gold); }
+@media (max-width: 640px) { .row2 { grid-template-columns: 1fr; } .st-status { width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="gca-logo.png" alt="Gold Coast Auto Parts">
+    <div><h1>Sales Tax Certificates</h1><div class="sub" id="who"></div></div>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <button class="hdr-btn primary" onclick="openAddCustomer()">＋ Add customer</button>
+    <button class="hdr-btn" onclick="openImport()">📋 Paste from sheet</button>
+    <button class="hdr-btn" onclick="downloadTaxCsv()">⬇ CSV</button>
+    <button class="hdr-btn" onclick="openTraining()">🎓 Training</button>
+    <button class="hdr-btn" onclick="location.href='index.html'">🚚 Delivery Board</button>
+    <button class="hdr-btn" onclick="doLogout()">Log Out</button>
+  </div>
+</header>
+<main>
+  <div id="notice"></div>
+  <div class="stats" id="stats"></div>
+  <div class="controls">
+    <input id="q" type="search" placeholder="Search customer, phone or note…" oninput="renderList()" autocomplete="off">
+    <select class="edit-input" id="yearSel" style="width:auto;" onchange="changeYear(this.value)"></select>
+  </div>
+  <div class="controls">
+    <div class="seg" id="viewSeg">
+      <button data-v="all" class="active" onclick="setView('all')">All</button>
+      <button data-v="needtheirs" onclick="setView('needtheirs')">❗ We still need theirs</button>
+      <button data-v="needours" onclick="setView('needours')">📤 They still need ours</button>
+      <button data-v="done" onclick="setView('done')">✅ Both done</button>
+    </div>
+    <select class="edit-input" id="statusFilter" style="width:auto;" onchange="renderList()"></select>
+  </div>
+  <div class="meta" id="meta"></div>
+  <div id="list"><div class="hist-empty">Loading…</div></div>
+</main>
+
+<!-- Add / edit customer -->
+<div class="modal-backdrop" id="custModal">
+  <div class="modal">
+    <h3 id="cuTitle">Add customer</h3>
+    <p class="modal-sub" id="cuSub"></p>
+    <label class="edit-label" for="cuName">Company name *</label>
+    <input class="edit-input" id="cuName" autocomplete="off">
+    <div class="row2">
+      <div><label class="edit-label" for="cuPhone">Phone number</label><input class="edit-input" id="cuPhone" type="tel" autocomplete="off"></div>
+      <div><label class="edit-label" for="cuStatus">Status</label><select class="edit-input" id="cuStatus"></select></div>
+    </div>
+    <label class="edit-label" for="cuNote">Note</label>
+    <input class="edit-input" id="cuNote" autocomplete="off" placeholder="e.g. emailed on Dec 10, asked for it again">
+    <div id="cuMsg" style="font-size:12.5px; color:var(--red); margin-top:8px; min-height:16px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-red btn-sm" id="cuDelete" style="margin-right:auto; display:none;" onclick="deleteCustomer()">🗑 Delete</button>
+      <button class="btn btn-ghost" onclick="closeModal('custModal')">Cancel</button>
+      <button class="btn btn-gold" id="cuSave" onclick="saveCustomer()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Paste from the Google Sheet -->
+<div class="modal-backdrop" id="importModal">
+  <div class="modal">
+    <h3>Paste from your sheet</h3>
+    <p class="modal-sub">In Google Sheets, select the rows (company name, phone number, status), copy them, and paste here. Customers already on this year's list are skipped.</p>
+    <textarea class="edit-input" id="imText" placeholder="AUTO COLLISION SPECIALISTS&#9;(305)-235-6235&#9;WILL SEND TODAY"></textarea>
+    <div id="imMsg" style="font-size:12.5px; color:var(--text-soft); margin-top:8px; min-height:16px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('importModal')">Cancel</button>
+      <button class="btn btn-gold" id="imSave" onclick="runImport()">Add them</button>
+    </div>
+  </div>
+</div>
+
+<div class="update-toast" id="updateToast"><span id="updateToastMsg"></span></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+<script>
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBQiE4TlMIcO6iyCob2G1js3eEVcmmjNmI",
+  authDomain: "gold-coast-auto-parts.firebaseapp.com",
+  databaseURL: "https://gold-coast-auto-parts-default-rtdb.firebaseio.com",
+  projectId: "gold-coast-auto-parts",
+  storageBucket: "gold-coast-auto-parts.firebasestorage.app",
+  messagingSenderId: "610239286841"
+};
+/* Stored at gcap/salesTax/{year}/{id} = { name, phone, status, theirs, ours, note, by, at }
+   theirs = we have THEIR sales tax certificate for that year; ours = they have OURS. A new year starts a fresh list. */
+var STATUSES = ['WILL SEND TODAY', 'CALL BACK', 'VOICEMAIL', 'ALREADY SENT'];
+var STATUS_CLASS = { 'WILL SEND TODAY': 's-willsend', 'CALL BACK': 's-callback', 'VOICEMAIL': 's-voicemail', 'ALREADY SENT': 's-sent' };
+var fbDb = null, session = null, rows = {}, year = '', yearRef = null, viewFilter = 'all', editId = '', toastTimer = null;
+
+function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function doLogout() { gcapSaveSession(null); location.href = 'index.html'; }
+function showToast(msg, cls, duration) {
+  var t = document.getElementById('updateToast');
+  document.getElementById('updateToastMsg').textContent = msg;
+  t.className = 'update-toast show' + (cls ? ' ' + cls : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.className = 'update-toast'; }, duration || 3000);
+}
+function showNotice(msg) { document.getElementById('notice').innerHTML = msg ? '<div class="notice">' + escapeHtml(msg) + '</div>' : ''; }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function who() { return (session && session.name) || 'Someone'; }
+function canEdit() { return !!session && (session.type === 'owner' || !!session.isAdmin || (session.type === 'guest' && session.role === 'Dispatcher')); }
+function thisYear() { return gcapEt.dateKey(Date.now()).slice(0, 4); }
+function normName(s) { return String(s || '').replace(/\s+/g, ' ').trim().toUpperCase(); }
+function listOf() { return Object.keys(rows).map(function(id) { var r = rows[id] || {}; r.id = id; return r; }).filter(function(r) { return r.name; }).sort(function(a, b) { return String(a.name).toUpperCase().localeCompare(String(b.name).toUpperCase()); }); }
+
+session = gcapLoadSession();
+if (!session) {
+  location.href = 'index.html';
+} else {
+  document.getElementById('who').textContent = (session.name || '') + (session.role ? ' • ' + session.role : '');
+  if (!canEdit()) {
+    document.querySelector('main').innerHTML = '<div class="notice">Sales tax certificates are only for the owner, admins and dispatchers.</div>';
+  } else {
+    buildSelects();
+    startFirebase();
+  }
+}
+function buildSelects() {
+  var y = Number(thisYear()), sel = document.getElementById('yearSel'), h = '';
+  for (var k = y + 1; k >= y - 3; k--) h += '<option value="' + k + '"' + (k === y ? ' selected' : '') + '>Sales tax ' + k + '</option>';
+  sel.innerHTML = h; year = String(y);
+  document.getElementById('statusFilter').innerHTML = '<option value="">Any status</option><option value="__none">No status yet</option>' + STATUSES.map(function(s) { return '<option>' + s + '</option>'; }).join('');
+  document.getElementById('cuStatus').innerHTML = '<option value="">— none —</option>' + STATUSES.map(function(s) { return '<option>' + s + '</option>'; }).join('');
+}
+function startFirebase() {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  fbDb = firebase.database();
+  firebase.auth().onAuthStateChanged(function(user) { if (user) attachYear(); });
+  firebase.auth().signInAnonymously().catch(function() { showNotice('Could not connect. Check your internet and refresh.'); });
+}
+function attachYear() {
+  if (yearRef) yearRef.off();
+  rows = {}; renderList();
+  yearRef = fbDb.ref('gcap/salesTax/' + year);
+  yearRef.on('value', function(snap) { rows = snap.val() || {}; renderList(); }, function() { showNotice("Couldn't load the list. Check your connection."); });
+}
+function changeYear(v) { year = v; attachYear(); }
+function setView(v) {
+  viewFilter = v;
+  Array.prototype.forEach.call(document.querySelectorAll('#viewSeg button'), function(b) { b.classList.toggle('active', b.getAttribute('data-v') === v); });
+  renderList();
+}
+
+/* ---------- list ---------- */
+function filtered() {
+  var q = document.getElementById('q').value.toLowerCase().split(/\s+/).filter(Boolean), sf = document.getElementById('statusFilter').value;
+  return listOf().filter(function(r) {
+    if (viewFilter === 'needtheirs' && r.theirs) return false;
+    if (viewFilter === 'needours' && r.ours) return false;
+    if (viewFilter === 'done' && !(r.theirs && r.ours)) return false;
+    if (sf === '__none' && r.status) return false;
+    if (sf && sf !== '__none' && r.status !== sf) return false;
+    var hay = ((r.name || '') + ' ' + (r.phone || '') + ' ' + (r.note || '') + ' ' + (r.status || '')).toLowerCase();
+    return q.every(function(t) { return hay.indexOf(t) !== -1; });
+  });
+}
+function statCell(n, label, view, extra) { return '<button class="stat" onclick="setView(\'' + view + '\')"><div class="num"' + (extra ? ' style="color:' + extra + '"' : '') + '>' + n + '</div><div class="lbl">' + label + '</div></button>'; }
+function renderList() {
+  var all = listOf(), n = all.length;
+  var haveTheirs = all.filter(function(r) { return r.theirs; }).length, haveOurs = all.filter(function(r) { return r.ours; }).length, both = all.filter(function(r) { return r.theirs && r.ours; }).length;
+  document.getElementById('stats').innerHTML =
+    statCell(n, 'Customers • ' + year, 'all') +
+    statCell(haveTheirs + ' / ' + n, 'We have their certificate', 'needtheirs', haveTheirs === n && n ? 'var(--green)' : 'var(--amber)') +
+    statCell(haveOurs + ' / ' + n, 'They have ours', 'needours', haveOurs === n && n ? 'var(--green)' : 'var(--amber)') +
+    statCell(both + ' / ' + n, 'Both done', 'done', 'var(--green)');
+  var list = filtered();
+  document.getElementById('meta').textContent = list.length + ' of ' + n + ' customers';
+  var el = document.getElementById('list');
+  if (!n) {
+    var prev = String(Number(year) - 1);
+    el.innerHTML = '<div class="hist-empty">No customers on the ' + year + ' list yet. Add one, paste the rows from your Google Sheet, or copy last year\'s customers.<div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;"><button class="btn btn-gold btn-sm" onclick="openImport()">📋 Paste from sheet</button><button class="btn btn-ghost btn-sm" onclick="copyFromPrevious()">Copy the ' + prev + ' customers</button></div></div>';
+    return;
+  }
+  el.innerHTML = list.length ? list.map(rowHtml).join('') : '<div class="hist-empty">No customers match.</div>';
+}
+function rowHtml(r) {
+  var id = escapeHtml(r.id), phone = String(r.phone || '').trim();
+  var sc = STATUS_CLASS[r.status] || '';
+  return '<div class="st-row"><div class="st-main"><div class="st-name">' + escapeHtml(r.name) + '</div>' +
+    (phone ? '<div class="st-phone"><a href="tel:' + escapeHtml(phone.replace(/[^0-9+]/g, '')) + '">📞 ' + escapeHtml(phone) + '</a></div>' : '') +
+    (r.note ? '<div class="st-note">' + escapeHtml(r.note) + '</div>' : '') +
+    (r.at ? '<div class="st-note">updated ' + escapeHtml(whenStr(r.at)) + (r.by ? ' by ' + escapeHtml(r.by) : '') + '</div>' : '') + '</div>' +
+    '<select class="st-status ' + sc + '" onchange="setStatus(\'' + id + '\', this.value)"><option value="">STATUS</option>' + STATUSES.map(function(s) { return '<option' + (r.status === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
+    '<div class="st-flags"><button class="flag' + (r.theirs ? ' on' : '') + '" onclick="toggleFlag(\'' + id + '\', \'theirs\')" title="Do we have THEIR sales tax certificate for ' + year + '?">' + (r.theirs ? '✓ ' : '') + 'We have theirs</button>' +
+    '<button class="flag' + (r.ours ? ' on' : '') + '" onclick="toggleFlag(\'' + id + '\', \'ours\')" title="Do they have OUR sales tax certificate for ' + year + '?">' + (r.ours ? '✓ ' : '') + 'They have ours</button></div>' +
+    '<div class="st-act"><button onclick="openEditCustomer(\'' + id + '\')" title="Edit">✏️</button></div></div>';
+}
+function whenStr(ms) { return new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }); }
+
+/* ---------- changes ---------- */
+function save(id, fields) {
+  var up = {}; Object.keys(fields).forEach(function(k) { up[k] = fields[k]; });
+  up.by = who(); up.at = Date.now();
+  rows[id] = Object.assign(rows[id] || {}, up); renderList();
+  return fbDb.ref('gcap/salesTax/' + year + '/' + id).update(up).catch(function(e) { console.error(e); showToast("Couldn't save — check your connection.", 'red'); });
+}
+function setStatus(id, v) { save(id, { status: v || null }); }
+function toggleFlag(id, field) { var o = {}; o[field] = !(rows[id] && rows[id][field]); save(id, o); }
+function openAddCustomer() { editId = ''; fillCust({}); document.getElementById('cuTitle').textContent = 'Add customer'; document.getElementById('cuSub').textContent = 'Added to the ' + year + ' list.'; document.getElementById('cuDelete').style.display = 'none'; document.getElementById('custModal').classList.add('open'); document.getElementById('cuName').focus(); }
+function openEditCustomer(id) { editId = id; fillCust(rows[id] || {}); document.getElementById('cuTitle').textContent = 'Edit customer'; document.getElementById('cuSub').textContent = 'On the ' + year + ' list.'; document.getElementById('cuDelete').style.display = ''; document.getElementById('custModal').classList.add('open'); }
+function fillCust(r) { document.getElementById('cuName').value = r.name || ''; document.getElementById('cuPhone').value = r.phone || ''; document.getElementById('cuStatus').value = r.status || ''; document.getElementById('cuNote').value = r.note || ''; document.getElementById('cuMsg').textContent = ''; }
+function saveCustomer() {
+  var name = document.getElementById('cuName').value.replace(/\s+/g, ' ').trim(), msg = document.getElementById('cuMsg');
+  if (!name) { msg.textContent = 'Enter the company name.'; return; }
+  var dup = listOf().some(function(r) { return r.id !== editId && normName(r.name) === normName(name); });
+  if (dup) { msg.textContent = 'That customer is already on the ' + year + ' list.'; return; }
+  var f = { name: name, phone: document.getElementById('cuPhone').value.trim() || null, status: document.getElementById('cuStatus').value || null, note: document.getElementById('cuNote').value.trim() || null };
+  var id = editId || fbDb.ref('gcap/salesTax/' + year).push().key;
+  if (!editId) { f.theirs = false; f.ours = false; }
+  save(id, f); closeModal('custModal'); showToast(editId ? 'Saved' : 'Customer added', 'green');
+}
+function deleteCustomer() {
+  if (!editId) return;
+  if (!confirm('Delete ' + ((rows[editId] && rows[editId].name) || 'this customer') + ' from the ' + year + ' list?')) return;
+  var id = editId; delete rows[id]; renderList(); closeModal('custModal');
+  fbDb.ref('gcap/salesTax/' + year + '/' + id).remove().catch(function() { showToast("Couldn't delete — check your connection.", 'red'); });
+}
+
+/* ---------- paste from the Google Sheet / copy last year ---------- */
+function openImport() { document.getElementById('imText').value = ''; document.getElementById('imMsg').textContent = ''; document.getElementById('importModal').classList.add('open'); document.getElementById('imText').focus(); }
+function parseImport(text) {
+  var out = [];
+  String(text || '').split(/\r?\n/).forEach(function(line) {
+    if (!line.trim()) return;
+    var parts = line.indexOf('\t') !== -1 ? line.split('\t') : line.split(/\s{2,}|,(?=\s*[\d(+])/);
+    var name = (parts[0] || '').replace(/\s+/g, ' ').trim(); if (!name || /^company name$/i.test(name)) return;
+    var phone = (parts[1] || '').trim(), st = (parts[2] || '').trim().toUpperCase();
+    out.push({ name: name, phone: phone, status: STATUSES.indexOf(st) !== -1 ? st : '' });
+  });
+  return out;
+}
+function runImport() {
+  var items = parseImport(document.getElementById('imText').value), msg = document.getElementById('imMsg');
+  if (!items.length) { msg.textContent = 'Nothing to add yet — paste the rows first.'; return; }
+  var have = {}; listOf().forEach(function(r) { have[normName(r.name)] = true; });
+  var up = {}, added = 0, skipped = 0, now = Date.now(), base = fbDb.ref('gcap/salesTax/' + year);
+  items.forEach(function(it) {
+    var k = normName(it.name);
+    if (have[k]) { skipped++; return; } have[k] = true;
+    var id = base.push().key;
+    up[id] = { name: it.name, phone: it.phone || null, status: it.status || null, theirs: false, ours: false, by: who(), at: now };
+    rows[id] = up[id]; added++;
+  });
+  if (!added) { msg.textContent = 'All ' + skipped + ' were already on the list.'; return; }
+  base.update(up).then(function() { showToast(added + ' added' + (skipped ? ' • ' + skipped + ' already there' : ''), 'green'); })
+    .catch(function() { showToast("Couldn't save — check your connection.", 'red'); });
+  renderList(); closeModal('importModal');
+}
+function copyFromPrevious() {
+  var prev = String(Number(year) - 1);
+  fbDb.ref('gcap/salesTax/' + prev).once('value').then(function(snap) {
+    var old = snap.val() || {}, ids = Object.keys(old);
+    if (!ids.length) { showToast('The ' + prev + ' list is empty.', 'red'); return; }
+    var up = {}, now = Date.now(), base = fbDb.ref('gcap/salesTax/' + year);
+    ids.forEach(function(k) { var o = old[k]; if (!o || !o.name) return; var id = base.push().key; up[id] = { name: o.name, phone: o.phone || null, theirs: false, ours: false, by: who(), at: now }; });
+    return base.update(up).then(function() { showToast(Object.keys(up).length + ' customers copied from ' + prev + ' — certificates start unchecked', 'green', 5000); });
+  }).catch(function() { showToast("Couldn't copy — check your connection.", 'red'); });
+}
+
+function downloadTaxCsv() {
+  var cols = ['Company name', 'Phone', 'Status', 'We have their certificate', 'They have ours', 'Note', 'Updated by', 'Updated at'];
+  var data = listOf().map(function(r) { return [r.name, r.phone, r.status, r.theirs ? 'Yes' : 'No', r.ours ? 'Yes' : 'No', r.note, r.by, r.at ? whenStr(r.at) : '']; });
+  var csv = [cols].concat(data).map(function(r) { return r.map(function(x) { var s = x == null ? '' : String(x); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(','); }).join('\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'sales-tax-certificates-' + year + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+</script>
+<script src="training.js"></script>
+<script src="app-shell.js"></script>
+</body>
+</html>

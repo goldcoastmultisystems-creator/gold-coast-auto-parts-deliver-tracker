@@ -8,7 +8,8 @@
     { file: 'sales-routes.html', icon: '🧾', label: 'Sales Routes', title: 'Sales Representative Routes', sub: 'Today’s visits' },
     { file: 'inventory.html', icon: '📦', label: 'Inventory', title: 'Inventory Management', sub: 'Stock levels and prices' },
     { file: 'returns-refunds.html', icon: '↩', label: 'Cancellations & Returns', title: 'Cancellations, Returns & Refunds', sub: 'Cancelled orders, returns and refunds' },
-    { file: 'invoices.html', icon: '💵', label: 'Invoices', title: 'Invoices', sub: 'Zoho invoices: deposited, cancelled or not yet paid', money: true }
+    { file: 'invoices.html', icon: '💵', label: 'Invoices', title: 'Invoices', sub: 'Zoho invoices: deposited, cancelled or not yet paid', money: true },
+    { file: 'sales-tax.html', icon: '🧾', label: 'Sales Tax Certificates', title: 'Sales Tax Certificates', sub: 'Who has whose certificate this year', money: true }
   ];
   var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   if (here === '' || here.indexOf('.') === -1) here = 'index.html';
@@ -16,13 +17,13 @@
   if (!page) return;
 
   /* which group a moved header button belongs to, by what it calls */
-  var PRIMARY = /startNewList|openNewCase|refreshInvoices/;
+  var PRIMARY = /startNewList|openNewCase|refreshInvoices|openAddCustomer/;
   var GROUPS = [
     { id: 'tools', label: 'Parts & Money', re: /openZohoOrders|openPartsList|openPartsToPurchase|openReturnsModal|openChecksModal/ },
     { id: 'help', label: 'Help', re: /openAssistantModal|openTraining/ },
     { id: 'admin', label: 'Admin', re: /openTeamModal/ }
   ];
-  var ICONS = { openHistory: '🕘', shareList: '↗', printReport: '📊', openPartsList: '📋', openPartsToPurchase: '🛒', downloadCasesCsv: '⬇', downloadInvoicesCsv: '⬇', openChecklist: '✅' };
+  var ICONS = { openHistory: '🕘', shareList: '↗', printReport: '📊', openPartsList: '📋', openPartsToPurchase: '🛒', downloadCasesCsv: '⬇', downloadInvoicesCsv: '⬇', downloadTaxCsv: '⬇', openImport: '📋', openChecklist: '✅' };
   var LINK_OR_LOGOUT = /location\.href|goToCases\(|doLogout/;
 
   var CSS =
