@@ -75,6 +75,7 @@ function partStatusHtml(ref, item) {
 }
 function refreshPartStatusDom() {
   Array.prototype.forEach.call(document.querySelectorAll('.pstat[data-pkey]'), function(el) { el.innerHTML = partStatusInner(el.getAttribute('data-pkey')); });
+  if (typeof ppUpdateProgress === 'function') ppUpdateProgress();
 }
 function partWho() { return (typeof session !== 'undefined' && session && session.name) || (typeof settings !== 'undefined' && settings && settings.driverName) || 'Someone'; }
 function partToast(msg, kind) { if (typeof showToast === 'function') showToast(msg, kind || ''); else alert(msg); }

@@ -130,6 +130,22 @@ main { max-width: 1000px; margin: 0px auto; padding: 18px 16px 0px; }
 .pp-pill.out { background: rgba(248,113,113,0.15); color: var(--red); }
 .pp-pill.none { background: rgba(255,255,255,0.06); color: var(--text-soft); }
 @media (max-width: 640px) { .pp-hide { display: none; } .pp-table td, .pp-table th { padding: 7px 4px; } }
+.ppg-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; }
+.ppg-top .ttl { font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--gold-2); }
+.ppg-chip { font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 99px; background: rgba(96,165,250,0.18); border: 1px solid rgba(96,165,250,0.5); color: #93c5fd; }
+.ppg-prog { font-size: 11px; font-weight: 800; letter-spacing: .4px; color: var(--amber); margin-left: auto; }
+.ppg-box { border: 1px solid rgba(212,164,65,0.4); background: rgba(212,164,65,0.07); border-radius: 14px; padding: 8px 12px 12px; }
+.ppg-group { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; padding: 7px 10px; border-radius: 8px; background: rgba(96,165,250,0.12); font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: #93c5fd; }
+.ppg-row { display: flex; align-items: flex-start; gap: 10px; padding: 7px 4px; border-top: 1px dashed var(--glass-border); }
+.ppg-group + .ppg-row { border-top: none; }
+.ppg-n { flex: 0 0 26px; text-align: right; color: var(--text-soft); font-weight: 700; font-size: 12.5px; font-family: ui-monospace, Menlo, Consolas, monospace; padding-top: 1px; }
+.ppg-main { flex: 1 1 auto; min-width: 0; }
+.ppg-sku { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 800; font-size: 13px; color: var(--text); }
+.ppg-need { font-family: inherit; font-size: 11px; color: var(--gold-2); margin-left: 6px; }
+.ppg-name { font-size: 12px; color: var(--text-soft); }
+.ppg-pill { display: inline-block; margin-top: 3px; font-size: 10.5px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; padding: 2px 8px; border-radius: 6px; background: rgba(96,165,250,0.15); color: #93c5fd; }
+.ppg-to { font-size: 11px; color: var(--text-soft); margin-top: 2px; }
+.ppg-st { flex: 0 0 auto; white-space: nowrap; text-align: right; }
 .parts-box { grid-column: 1 / -1; margin-top: 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(212,164,65,0.4); background: rgba(212,164,65,0.08); }
 .parts-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; color: var(--gold-2); margin-bottom: 8px; }
 .parts-head .from { color: var(--text-soft); font-weight: 700; }
@@ -3851,6 +3867,7 @@ function printReport() {
 }
 /* ---------- PARTS TO PULL / PURCHASE (same table style as Inventory Management) ---------- */
 var ppState = { mode: 'pull', q: '', where: 'all', stock: 'all' };
+var ppView = 'grouped';   // 'grouped' (by where each part is kept) or 'table'
 var PP_WHERE = [['all', 'All sources'], ['E2', 'E2'], ['E5', 'E5'], ['E9', 'E9'], ['Miramar', 'Miramar'], ['Dawson', 'Dawson'], ['supplier', 'Suppliers'], ['unknown', 'Unknown']];
 var PP_STOCK = [['all', 'All'], ['ok', 'In stock'], ['low', 'Low stock'], ['out', 'Sold out']];
 var PP_LEVEL_LABEL = { ok: 'In Stock', low: 'Low Stock', out: 'Sold Out', none: 'Not in catalog' };
@@ -3913,6 +3930,7 @@ function ensurePartsOverlay() {
 }
 function openPartsOverlay(mode) {
   ensurePartsOverlay();
+  try { ppView = localStorage.getItem('gcap_pp_view') === 'table' ? 'table' : 'grouped'; } catch (e) {}
   ppState = { mode: mode, q: '', where: 'all', stock: 'all' };
   document.getElementById('partsOverlayTitle').textContent = mode === 'buy' ? 'Parts to Purchase' : 'Parts to Pull';
   document.getElementById('partsOverlay').classList.add('open');
@@ -3920,7 +3938,58 @@ function openPartsOverlay(mode) {
   renderPartsOverlay();
 }
 function closePartsOverlay() { var o = document.getElementById('partsOverlay'); if (o) o.classList.remove('open'); }
+function ppSetView(v) { ppView = v; try { localStorage.setItem('gcap_pp_view', v); } catch (e) {} renderPartsOverlay(); }
 function ppSet(key, val) { ppState[key] = val; renderPartsOverlay(); var i = document.getElementById('ppSearch'); if (i && key === 'q') { i.focus(); i.setSelectionRange(val.length, val.length); } }
+function ppTableHtml(rows, all) {
+  return '' +
+    '<table class="pp-table"><thead><tr><th>SKU</th><th>Part</th><th class="num">Need</th><th>Warehouse / Shelf</th><th>Status</th><th>Found / Loaded</th><th class="num pp-hide">On hand</th><th>Deliver to</th><th class="pp-hide">Stop status</th></tr></thead><tbody>' +
+    (rows.length ? rows.map(function(r) {
+      return '<tr><td class="pp-sku">' + escapeHtml(r.sku || '—') + '</td><td>' + escapeHtml(r.name) + '</td><td class="num"><b>' + r.need + '</b></td>' +
+        '<td>' + r.lines.map(function(l) { return '<div><b>' + escapeHtml(l) + '</b></div>'; }).join('') + '</td>' +
+        '<td><span class="pp-pill ' + r.level + '">' + PP_LEVEL_LABEL[r.level] + '</span></td><td style="white-space:nowrap;">' + (typeof partStatusHtml === 'function' ? partStatusHtml(stopPartRef(r.stop), r.sku || r.name) : '') +
+          (r.listKey ? '<div style="margin-top:4px;"><button type="button" class="btn btn-sm btn-gold" onclick="markPurchaseBought(\'' + r.listKey + '\')" title="Mark this part as bought — it leaves the list">✓ Bought</button> <button type="button" class="btn btn-sm btn-ghost" onclick="removePurchase(\'' + r.listKey + '\')" title="Take it off the list">✕</button></div>' : '') + '</td><td class="num pp-hide">' + (r.onHand == null ? '—' : r.onHand) + '</td>' +
+        '<td>' + escapeHtml(r.stop.loc || '') + (r.stop.so ? '<div class="pp-sub2">' + escapeHtml(r.stop.so) + '</div>' : '') + '</td><td class="pp-hide">' + (r.listKey ? 'To buy' + (r.addedBy ? '<div class="pp-sub2">added by ' + escapeHtml(r.addedBy) + '</div>' : '') : STATUS_LABELS[r.stop.status]) + '</td></tr>';
+    }).join('') : '<tr><td colspan="9" class="pp-sub2" style="padding:18px;">' + (all.length ? 'No parts match these filters.' : 'No stops have a part number or description yet.') + '</td></tr>') +
+    '</tbody></table>';
+}
+/* Grouped view: parts under the place they come from (DAVIE, KSI, PARTSMAX, E2 …), numbered, with Found / Loaded on each. */
+function ppGroupInfo(r) {
+  var l0 = String(r.lines[0] || '');
+  if (r.kind === 'warehouse') {
+    var g = l0.split(/[\s·]/)[0].toUpperCase() || 'WAREHOUSE';
+    var pill = r.lines.map(function(l) { return l.replace(/^\S+[\s·-]*/, '').trim(); }).filter(Boolean).join(' / ');
+    return { group: g, pill: pill };
+  }
+  if (r.kind === 'supplier') return { group: l0.replace(/^🏪\s*/, '').toUpperCase(), pill: '' };
+  if (r.kind === 'buy') return { group: 'BUY FROM A SUPPLIER', pill: '' };
+  return { group: 'LOCATION NOT SET', pill: '' };
+}
+function ppRowKey(r) { return typeof partStatusKey === 'function' ? partStatusKey(stopPartRef(r.stop), r.sku || r.name) : ''; }
+function ppUpdateProgress() {
+  var el = document.getElementById('ppProgress'); if (!el) return;
+  var rows = ppFilteredRows(), n = 0;
+  rows.forEach(function(r) { var st = typeof partStatus !== 'undefined' ? partStatus[ppRowKey(r)] : null; if (st && st.loaded) n++; });
+  el.textContent = '🚚 LOADED ' + n + ' / ' + rows.length;
+}
+function ppGroupedHtml(rows) {
+  var buy = ppState.mode === 'buy';
+  if (!rows.length) return '<div class="pp-sub2" style="padding:18px;">No parts match these filters.</div>';
+  var order = [], groups = {};
+  rows.forEach(function(r) { var gi = ppGroupInfo(r); r._pill = gi.pill; if (!groups[gi.group]) { groups[gi.group] = []; order.push(gi.group); } groups[gi.group].push(r); });
+  var n = 0;
+  return '<div class="ppg-top"><span class="ttl">🔧 ' + (buy ? 'Parts to purchase' : 'Parts to pull') + '</span><span class="ppg-chip">' + rows.length + ' part' + (rows.length === 1 ? '' : 's') + '</span><button class="btn btn-ghost btn-sm" onclick="ppShare()">↗ Share list</button><span class="ppg-prog" id="ppProgress"></span></div>' +
+    '<div class="ppg-box">' + order.map(function(g) {
+      return '<div class="ppg-group">🏭 ' + escapeHtml(g) + ' — ' + groups[g].length + ' part' + (groups[g].length === 1 ? '' : 's') + '</div>' + groups[g].map(function(r) {
+        n++;
+        return '<div class="ppg-row"><span class="ppg-n">' + n + '.</span><div class="ppg-main"><div class="ppg-sku">' + escapeHtml(r.sku || r.name) + (r.need > 1 ? '<span class="ppg-need">× ' + r.need + '</span>' : '') + '</div>' +
+          (r.sku && r.name ? '<div class="ppg-name">' + escapeHtml(r.name) + '</div>' : '') +
+          (r._pill ? '<span class="ppg-pill">📍 ' + escapeHtml(r._pill) + '</span>' : '') +
+          '<div class="ppg-to">→ ' + escapeHtml(r.stop.loc || '') + (r.stop.so ? ' • ' + escapeHtml(r.stop.so) : '') + (r.listKey && r.addedBy ? ' • added by ' + escapeHtml(r.addedBy) : '') + '</div></div>' +
+          '<div class="ppg-st">' + (typeof partStatusHtml === 'function' ? partStatusHtml(stopPartRef(r.stop), r.sku || r.name) : '') +
+          (r.listKey ? '<div style="margin-top:4px;"><button type="button" class="btn btn-sm btn-gold" onclick="markPurchaseBought(\'' + r.listKey + '\')" title="Mark this part as bought — it leaves the list">✓ Bought</button> <button type="button" class="btn btn-sm btn-ghost" onclick="removePurchase(\'' + r.listKey + '\')" title="Take it off the list">✕</button></div>' : '') + '</div></div>';
+      }).join('');
+    }).join('') + '</div>';
+}
 function renderPartsOverlay() {
   var body = document.getElementById('partsOverlayBody');
   if (!body || !document.getElementById('partsOverlay').classList.contains('open')) return;
@@ -3935,17 +4004,10 @@ function renderPartsOverlay() {
       '<div class="pp-stat good"><div class="n">' + counts.ok + '</div><div class="l">In stock</div></div><div class="pp-stat warn"><div class="n">' + counts.low + '</div><div class="l">Low stock</div></div>' +
       '<div class="pp-stat bad"><div class="n">' + counts.out + '</div><div class="l">Sold out</div></div><div class="pp-stat"><div class="n">' + Object.keys(stopIds).length + '</div><div class="l">Stops</div></div></div>' +
     '<div class="pp-controls"><input id="ppSearch" type="search" placeholder="Search SKU, part, customer, SO#, shelf…" value="' + escapeHtml(ppState.q) + '" oninput="ppSet(\'q\', this.value)" autocomplete="off"></div>' +
-    '<div class="pp-controls">' + seg(PP_STOCK, 'stock') + seg(PP_WHERE, 'where') + '</div>' +
+    '<div class="pp-controls"><div class="pp-seg"><button class="' + (ppView === 'grouped' ? 'active' : '') + '" onclick="ppSetView(\'grouped\')">Grouped</button><button class="' + (ppView === 'table' ? 'active' : '') + '" onclick="ppSetView(\'table\')">Table</button></div>' + seg(PP_STOCK, 'stock') + seg(PP_WHERE, 'where') + '</div>' +
     '<div class="pp-meta">' + rows.length + ' part' + (rows.length === 1 ? '' : 's') + '</div>' +
-    '<table class="pp-table"><thead><tr><th>SKU</th><th>Part</th><th class="num">Need</th><th>Warehouse / Shelf</th><th>Status</th><th>Found / Loaded</th><th class="num pp-hide">On hand</th><th>Deliver to</th><th class="pp-hide">Stop status</th></tr></thead><tbody>' +
-    (rows.length ? rows.map(function(r) {
-      return '<tr><td class="pp-sku">' + escapeHtml(r.sku || '—') + '</td><td>' + escapeHtml(r.name) + '</td><td class="num"><b>' + r.need + '</b></td>' +
-        '<td>' + r.lines.map(function(l) { return '<div><b>' + escapeHtml(l) + '</b></div>'; }).join('') + '</td>' +
-        '<td><span class="pp-pill ' + r.level + '">' + PP_LEVEL_LABEL[r.level] + '</span></td><td style="white-space:nowrap;">' + (typeof partStatusHtml === 'function' ? partStatusHtml(stopPartRef(r.stop), r.sku || r.name) : '') +
-          (r.listKey ? '<div style="margin-top:4px;"><button type="button" class="btn btn-sm btn-gold" onclick="markPurchaseBought(\'' + r.listKey + '\')" title="Mark this part as bought — it leaves the list">✓ Bought</button> <button type="button" class="btn btn-sm btn-ghost" onclick="removePurchase(\'' + r.listKey + '\')" title="Take it off the list">✕</button></div>' : '') + '</td><td class="num pp-hide">' + (r.onHand == null ? '—' : r.onHand) + '</td>' +
-        '<td>' + escapeHtml(r.stop.loc || '') + (r.stop.so ? '<div class="pp-sub2">' + escapeHtml(r.stop.so) + '</div>' : '') + '</td><td class="pp-hide">' + (r.listKey ? 'To buy' + (r.addedBy ? '<div class="pp-sub2">added by ' + escapeHtml(r.addedBy) + '</div>' : '') : STATUS_LABELS[r.stop.status]) + '</td></tr>';
-    }).join('') : '<tr><td colspan="9" class="pp-sub2" style="padding:18px;">' + (all.length ? 'No parts match these filters.' : 'No stops have a part number or description yet.') + '</td></tr>') +
-    '</tbody></table>';
+    (ppView === 'table' ? ppTableHtml(rows, all) : ppGroupedHtml(rows));
+  ppUpdateProgress();
 }
 function ppText() {
   var rows = ppFilteredRows();

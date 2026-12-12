@@ -414,7 +414,8 @@
     'Search customer, invoice #, reference, note…': 'Buscar cliente, n.º de factura, referencia, nota…', 'Paid in Zoho': 'Pagada en Zoho', 'Void in Zoho': 'Anulada en Zoho',
     '🏦 To deposit': '🏦 Por depositar', '💳 Paid (no deposit)': '💳 Pagada (sin depósito)', 'Type unknown': 'Tipo desconocido',
     'Deposit date *': 'Fecha del depósito *', 'Transaction # *': 'N.º de transacción *', 'Photo of the deposited check(s) *': 'Foto del cheque depositado *', '📷 Add photo': '📷 Agregar foto',
-    '🏦 Record deposit': '🏦 Registrar depósito', '＋ Add photo': '＋ Agregar foto', 'Deposit photos': 'Fotos del depósito', 'remove': 'quitar' });
+    '🏦 Record deposit': '🏦 Registrar depósito', '＋ Add photo': '＋ Agregar foto', 'Deposit photos': 'Fotos del depósito', 'remove': 'quitar',
+    'Grouped': 'Agrupado', 'Table': 'Tabla', '↗ Share list': '↗ Compartir lista' });
 
   /* ---------------- phrases with changing parts ---------------- */
   var ST = { 'pending': 'pendiente', 'en route': 'en camino', 'at location': 'en el lugar', 'completed': 'completada', 'postponed': 'pospuesta', 'returned part': 'pieza devuelta', 'returned': 'devuelta' };
