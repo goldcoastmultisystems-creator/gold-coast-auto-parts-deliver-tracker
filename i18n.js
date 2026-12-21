@@ -416,6 +416,10 @@
     'Deposit date *': 'Fecha del depósito *', 'Transaction # *': 'N.º de transacción *', 'Photo of the deposited check(s) *': 'Foto del cheque depositado *', '📷 Add photo': '📷 Agregar foto',
     '🏦 Record deposit': '🏦 Registrar depósito', '＋ Add photo': '＋ Agregar foto', 'Deposit photos': 'Fotos del depósito', 'remove': 'quitar',
     'Grouped': 'Agrupado', 'Table': 'Tabla', '↗ Share list': '↗ Compartir lista' });
+  /* Ask AI */
+  Object.assign(ES, { 'Ask about today\'s stops and parts, look up a part, or ask how to do something in the app. It only reads live data — it can\'t change anything.': 'Pregunta sobre las paradas y piezas de hoy, busca una pieza o pregunta cómo hacer algo en la aplicación. Solo lee datos en vivo — no puede cambiar nada.',
+    'What do we need to pull today?': '¿Qué tenemos que sacar hoy?', 'Which parts are still not found?': '¿Qué piezas aún no se han encontrado?', 'Is there a Camry bumper in stock?': '¿Hay un parachoques de Camry en existencia?', 'How do I set a shelf location?': '¿Cómo pongo la ubicación en el estante?',
+    "What's my next stop?": '¿Cuál es mi próxima parada?', 'Which of my parts are not loaded yet?': '¿Cuáles de mis piezas no están cargadas?', 'Who closes soonest?': '¿Quién cierra primero?', 'How do I mark a part as found?': '¿Cómo marco una pieza como encontrada?' });
   /* sales tax certificates page */
   Object.assign(ES, { 'Sales Tax Certificates': 'Certificados de impuesto sobre ventas', '＋ Add customer': '＋ Agregar cliente', '📋 Paste from sheet': '📋 Pegar desde la hoja',
     'Add customer': 'Agregar cliente', 'Edit customer': 'Editar cliente', 'Company name *': 'Nombre de la empresa *', 'Phone number': 'Teléfono', 'Status': 'Estado', 'Note': 'Nota',

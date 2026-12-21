@@ -3366,13 +3366,17 @@ function assistantBoardContext() {
   L.push('Today: ' + fmtDateDisplay(todayKey()) + ', current time ' + nowTimeStr());
   L.push('Drivers on the team: ' + (activeDriverNames().join(', ') || 'none'));
   var stops = visibleStops();
+  if (session && session.name) L.push('You are talking to ' + session.name + '. Their route is the stops assigned to that name; stops are listed in driving order.');
   L.push('\nTODAY\'S STOPS (' + stops.length + '):');
   stops.forEach(function(s, i) {
     L.push((i + 1) + '. ' + (s.loc || 'Unnamed') + ' | ' + (TYPE_LABELS[s.type] || s.type) + ' | status: ' + (STATUS_LABELS[s.status] || s.status) +
       ' | route: ' + (s.assignedTo || 'unassigned') + (s.addr ? ' | ' + s.addr : '') + (s.so ? ' | SO ' + s.so : '') + (s.part ? ' | part: ' + s.part : '') +
-      (s.mop ? ' | payment: ' + s.mop : '') + (s.notes ? ' | notes: ' + s.notes : '') + (s.updatedBy ? ' | last update by ' + s.updatedBy + ' at ' + s.updatedAt : '') +
+      (s.closing && s.closing !== 'none' ? ' | closes ' + fmtClosing(s.closing) : '') + (s.mop ? ' | payment: ' + s.mop : '') + (s.notes ? ' | notes: ' + s.notes : '') + (s.updatedBy ? ' | last update by ' + s.updatedBy + ' at ' + s.updatedAt : '') +
       ((s.checks || []).length ? ' | checks captured: ' + s.checks.length : ''));
   });
+  var parts = assistantPartLines(stops);
+  L.push('\nPARTS FOR TODAY (' + parts.length + '):');
+  L = L.concat(parts);
   var checks = collectOpenChecks();
   L.push('\nCHECKS NOT YET DEPOSITED (' + checks.length + '):');
   checks.forEach(function(it) {

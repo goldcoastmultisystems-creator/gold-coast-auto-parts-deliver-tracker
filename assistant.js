@@ -10,12 +10,56 @@ function invLocKey(sku) { return String(sku).replace(/[.#$\/\[\]%]/g, function(c
 function invLocText(sku) { return inventoryLoc.loc[invLocKey(sku)] || ''; }
 var INV_STOPWORDS = { the:1, a:1, an:1, do:1, we:1, have:1, any:1, in:1, on:1, of:1, for:1, is:1, are:1, there:1, stock:1, much:1, many:1, how:1, what:1, whats:1, price:1, cost:1, qty:1, quantity:1, left:1, got:1, you:1, and:1, or:1, to:1, it:1, our:1, with:1, part:1, parts:1, available:1, inventory:1 };
 
+/* Short "how do I…" notes, so the AI can help with the app itself and not only with the data. */
+var ASSISTANT_HELP = {
+  delivery: [
+    'Stop cards: banner green = Delivery, red = Return part (pick it up), blue = Pickup, amber = Bank deposit. PRIORITY = do that stop first.',
+    'Update a stop with its status buttons as you go: Pending, En Route, At Location, Completed.',
+    'Each stop has Open in Maps / Google Maps links. A stop shows the closing time; amber under an hour, red once the shop is closed.',
+    'Parts: open Parts to Pull in the left menu (the ☰ button on a phone). Tap Found, add a photo or video, then "Mark as Found with proof". When it is on the truck tap Loaded (needs Found first).',
+    'Photos, videos and checks: on the stop card use + Photo, + Video or + Check. For a check payment take a clear photo of the check.',
+    'Shop refuses a part: tap "Returned Part" and pick the reason. Back at the warehouse open Returns, tap "Shelve / Dispose", pick the condition, add a photo AND a video.'
+  ],
+  inventory: [
+    'Search by SKU, OEM number, make, model or name. Filter by In stock / Low stock / Sold out and by warehouse.',
+    'Tap the pencil next to a part to set its shelf. Separate several places with | (example: E9 · Shelf G2 | E2 · Shelf A3). Only the owner, admins, dispatchers and inventory specialists can edit.',
+    'Tap the star to watch a part, then set "Low at" and "Order up to". Watched parts that run low show on the Reorder list tab, which can be shared or copied.',
+    'To pull parts for today: open the Delivery Board and tap Parts to Pull. Tap Found (with a photo or video), then Loaded once it is on the truck.'
+  ]
+};
+
+/* Today's parts, one line each: where it is kept and whether it was found / loaded. Used by the Delivery board and Inventory. */
+function assistantPartLines(stops) {
+  var out = [];
+  (stops || []).forEach(function(s) {
+    if (!s || !s.part || s.status === 'completed' || s.type === 'pickup') return;
+    var ref = s.so || ('STOP' + s.id);
+    var items = typeof partItems === 'function' ? partItems(s.part) : String(s.part).split(/[;\n]+/);
+    items.forEach(function(it) {
+      it = String(it).replace(/\s+/g, ' ').trim();
+      if (!it) return;
+      var p = typeof partInfo === 'function' ? partInfo(it) : null;
+      var m = /\b[A-Z]{2}\d{6,7}[A-Z]{0,2}\b/.exec(it);
+      var id = p ? partItemId(p) : (m ? m[0] : '');
+      var st = id ? (partStatus[partStatusKey(ref, id)] || {}) : null;
+      var shelf = p ? p.source.label : (m ? invLocText(m[0]) : '');
+      out.push('- ' + it + (shelf ? ' | kept: ' + shelf : '') +
+        (st ? ' | ' + (st.loaded ? 'LOADED' : (st.found ? 'FOUND, not loaded yet' : 'not found yet')) : '') +
+        ' | for ' + (s.loc || 'Unnamed') + (s.so ? ' (' + s.so + ')' : '') + ' | route: ' + (s.assignedTo || 'unassigned'));
+    });
+  });
+  return out;
+}
+
 function assistantSuggestions() {
   if (typeof assistantBoardName !== 'undefined' && assistantBoardName === 'returns') {
     return ['Which cases are still open?', 'Which refunds need approval?', 'What returns are waiting for pickup?'];
   }
   if (typeof assistantBoardName !== 'undefined' && assistantBoardName === 'inventory') {
-    return ['What Camry parts are in stock?', 'Which RAV4 parts are sold out?', 'How many bumpers do we have?'];
+    return ['What do we need to pull today?', 'Which parts are still not found?', 'Is there a Camry bumper in stock?', 'How do I set a shelf location?'];
+  }
+  if ((typeof assistantBoardName === 'undefined' || assistantBoardName === 'delivery') && typeof session !== 'undefined' && session && session.role === 'Driver') {
+    return ["What's my next stop?", 'Which of my parts are not loaded yet?', 'Who closes soonest?', 'How do I mark a part as found?'];
   }
   return (typeof assistantBoardName !== 'undefined' && assistantBoardName === 'sales')
     ? ["Summarize today's visits", "Who haven't I visited yet?", 'Do we have a Camry bumper in stock?', 'What does a RAV4 bumper cost?']
@@ -315,7 +359,8 @@ function buildInventoryContext(question) {
 }
 function buildAssistantContext(question) {
   var board = (typeof assistantBoardContext === 'function') ? assistantBoardContext() : '';
-  return board + buildInventoryContext(question || '');
+  var help = ASSISTANT_HELP[typeof assistantBoardName !== 'undefined' ? assistantBoardName : 'delivery'];
+  return (help ? 'APP HELP (use this for "how do I" questions):\n- ' + help.join('\n- ') + '\n\n' : '') + board + buildInventoryContext(question || '');
 }
 
 function ensureAssistantModal() {
@@ -326,7 +371,7 @@ function ensureAssistantModal() {
   div.innerHTML =
     '<div class="modal wide">' +
       '<h3>🤖 Ask AI</h3>' +
-      '<p class="modal-sub">Ask about today\'s board or look up a part in the inventory. It only reads live data — it can\'t change anything.</p>' +
+      '<p class="modal-sub">Ask about today\'s stops and parts, look up a part, or ask how to do something in the app. It only reads live data — it can\'t change anything.</p>' +
       '<div id="assistantLog" style="max-height:48vh; overflow-y:auto; margin-bottom:10px;"></div>' +
       '<div id="assistantSuggest" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>' +
       '<div class="chat-input-row">' +
@@ -377,6 +422,9 @@ function sendAssistant() {
   assistantBusy = true;
   renderAssistantLog(true);
   loadInventory().then(function() {
+    /* a page may fetch something fresh before answering (Inventory loads today's stops) */
+    return typeof assistantPrepare === 'function' ? assistantPrepare() : null;
+  }).then(function() {
     return fetch(ASSISTANT_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

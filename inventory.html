@@ -55,6 +55,7 @@ input.num-input { width: 64px; border: 1px solid var(--glass-border); border-rad
 input.num-input:disabled { opacity: .6; }
 select.wh, input.wh { border: 1px solid var(--glass-border); border-radius: 7px; padding: 5px 6px; font-size: 12px; background: rgba(255,255,255,0.06); color: var(--text); }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table-scroll { overflow-x: auto; }
 th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: var(--text-soft); padding: 8px 8px; border-bottom: 1px solid var(--glass-border); position: sticky; top: 0; background: #0d0b08; }
 td { padding: 8px 8px; border-bottom: 1px solid var(--glass-border); vertical-align: middle; }
 td.sku { font-weight: 700; color: var(--gold-2); white-space: nowrap; }
@@ -141,13 +142,13 @@ td.num, th.num { text-align: right; white-space: nowrap; }
       </div>
     </div>
     <div class="meta" id="meta"></div>
-    <table>
+    <div class="table-scroll"><table>
       <thead><tr>
         <th title="Watch for reorder alerts">★</th><th>SKU</th><th>Part</th><th class="hide-sm">OEM #</th><th class="hide-sm">Warehouse / Shelf</th>
         <th>Status</th><th class="num">Qty</th><th class="num hide-sm" title="Flag as low stock when on hand is at or below this number">Low at</th><th class="num">Price</th>
       </tr></thead>
       <tbody id="rows"></tbody>
-    </table>
+    </table></div>
     <div class="more" id="more"></div>
   </div>
 
@@ -164,10 +165,10 @@ td.num, th.num { text-align: right; white-space: nowrap; }
         <button class="btn btn-ghost btn-sm" onclick="copyReorder()">📋 Copy</button>
       </div>
     </div>
-    <table>
+    <div class="table-scroll"><table>
       <thead><tr><th>SKU</th><th>Part</th><th class="hide-sm">Warehouse / Shelf</th><th>Status</th><th class="num">On hand</th><th class="num hide-sm">Low at</th><th class="num">Order up to</th><th class="num">Order</th></tr></thead>
       <tbody id="reorderRows"></tbody>
-    </table>
+    </table></div>
     <div class="hist-empty" id="reorderEmpty" style="display:none;"></div>
   </div>
 </main>
@@ -379,7 +380,35 @@ function shareReorder() {
   if (navigator.share) navigator.share({ title: 'Reorder list', text: t }).catch(function() {}); else copyReorder();
 }
 
-function assistantBoardContext() { return ''; }
+/* ---------- Ask AI snapshot: today's pull list, parts to buy, low stock ---------- */
+var assistantToday = [];
+function assistantPrepare() {
+  if (!fbDb || (session && session.type === 'guest' && !session.isAdmin && session.role === 'Sales Rep')) { assistantToday = []; return Promise.resolve(); }
+  return fbDb.ref('gcap/days/' + gcapEt.dateKey(Date.now()) + '/stops').once('value').then(function(snap) {
+    var v = snap.val() || [];
+    assistantToday = Object.keys(v).map(function(k) { return v[k]; }).filter(Boolean);
+  }).catch(function() { assistantToday = []; });
+}
+function assistantBoardContext() {
+  var L = ['Today: ' + new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York' })];
+  var parts = assistantPartLines(assistantToday);
+  L.push('\nPARTS TO PULL TODAY (' + parts.length + '):');
+  L = L.concat(parts);
+  var pickups = assistantToday.filter(function(s) { return s.type === 'pickup' && s.status !== 'completed' && s.part; });
+  if (pickups.length) {
+    L.push('\nSUPPLIER PICKUPS TODAY (' + pickups.length + '):');
+    pickups.forEach(function(s) { L.push('- ' + (s.loc || 'Supplier') + ' | ' + s.part + ' | route: ' + (s.assignedTo || 'unassigned')); });
+  }
+  var buy = Object.keys(purchaseList || {}).map(function(k) { return purchaseList[k]; }).filter(function(e) { return e && !e.bought; });
+  L.push('\nPARTS TO PURCHASE (' + buy.length + '):');
+  buy.forEach(function(e) { L.push('- ' + (e.sku ? e.sku + ' ' : '') + (e.name || '') + ' x' + (e.qty || 1) + (e.customer ? ' | for ' + e.customer : '')); });
+  if (inventoryRows) {
+    var need = reorderItems();
+    L.push('\nWATCHED PARTS THAT NEED REORDERING (' + need.length + '):');
+    need.slice(0, 60).forEach(function(it) { L.push('- ' + it.r[0] + ' ' + it.r[6] + ' | on hand ' + (it.r[2] || 0) + ', order ' + it.order); });
+  }
+  return L.join('\n') + '\n';
+}
 var assistantBoardName = 'inventory';
 </script>
 <script src="training.js"></script>

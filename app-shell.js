@@ -52,6 +52,8 @@
     '#gcapSideToggle { display: none; position: fixed; top: 10px; left: 10px; z-index: 39; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--glass-border-gold); background: var(--side-bg); color: var(--text); font-size: 20px; cursor: pointer; }' +
     '#gcapSideScrim { display: none; position: fixed; inset: 0; z-index: 39; background: rgba(0,0,0,0.55); }' +
     'body.has-side { padding-left: var(--side-w); }' +
+    '#gcapAskFab { position: fixed; right: 16px; bottom: 16px; z-index: 38; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 13px 18px; font: 800 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; cursor: pointer; background: linear-gradient(135deg, var(--gold), #b9862a); color: var(--gold-ink); box-shadow: 0 8px 24px rgba(0,0,0,0.45); }' +
+    'body.has-askfab { padding-bottom: 76px; }' +
     /* page header becomes a slim title bar */
     'body.has-side header { background: transparent !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--glass-border) !important; padding: 16px 24px !important; overflow: visible; }' +
     'body.has-side header::after { display: none !important; }' +
@@ -163,14 +165,22 @@
     row.id = row.id || 'gcapOldActions';
     document.body.appendChild(side); document.body.appendChild(toggle); document.body.appendChild(scrim);
     document.body.classList.add('has-side');
+    /* Ask AI stays one tap away for drivers and warehouse staff */
+    if (here === 'index.html' || here === 'inventory.html') {
+      var fab = document.createElement('button'); fab.id = 'gcapAskFab'; fab.type = 'button';
+      fab.innerHTML = '<span>🤖</span><span>Ask AI</span>';
+      fab.onclick = function() { if (typeof openAssistantModal === 'function') openAssistantModal(); };
+      document.body.appendChild(fab);
+      document.body.classList.add('has-askfab');
+    }
     if (document.querySelector('header .brand-row')) {
       document.body.classList.add('shell-brandrow');
       var sub = document.querySelector('header .brand .sub'); if (sub) sub.textContent = page.title;
     }
   }
   function teardown() {
-    ['gcapSide', 'gcapSideToggle', 'gcapSideScrim'].forEach(function(id) { var el = document.getElementById(id); if (el) el.remove(); });
-    document.body.classList.remove('has-side', 'side-open');
+    ['gcapSide', 'gcapSideToggle', 'gcapSideScrim', 'gcapAskFab'].forEach(function(id) { var el = document.getElementById(id); if (el) el.remove(); });
+    document.body.classList.remove('has-side', 'side-open', 'has-askfab');
   }
   /* pages show their login gate first; build the menu once someone is logged in, remove it when they log out */
   /* a section whose buttons are all hidden for this person (Admin, Live Map, Tracking…) hides its title too */
