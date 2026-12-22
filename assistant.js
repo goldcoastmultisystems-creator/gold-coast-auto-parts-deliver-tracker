@@ -17,7 +17,7 @@ var ASSISTANT_HELP = {
     'Update a stop with its status buttons as you go: Pending, En Route, At Location, Completed.',
     'Each stop has Open in Maps / Google Maps links. A stop shows the closing time; amber under an hour, red once the shop is closed.',
     'Parts: open Parts to Pull in the left menu (the ☰ button on a phone). Tap Found, add a photo or video, then "Mark as Found with proof". When it is on the truck tap Loaded (needs Found first).',
-    'Photos, videos and checks: on the stop card use + Photo, + Video or + Check. For a check payment take a clear photo of the check.',
+    'Photos and videos: on the stop card use + Photo or + Video. Checks: use + Check on the stop, or open Checks in the left menu and tap + Add check (works after the stop is completed too). Take a clear photo of the check.',
     'Shop refuses a part: tap "Returned Part" and pick the reason. Back at the warehouse open Returns, tap "Shelve / Dispose", pick the condition, add a photo AND a video.'
   ],
   inventory: [

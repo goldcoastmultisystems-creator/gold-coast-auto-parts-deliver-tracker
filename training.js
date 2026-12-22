@@ -121,12 +121,12 @@
     { id: 'checks', roles: ['driver', 'dispatcher'], icon: '💵',
       title: T('Checks from customers', 'Cheques de los clientes'),
       steps: T([
-        'When a customer pays by check, tap “+ 💵 Check” on that stop and take a clear photo of the check.',
+        'When a customer pays by check, tap “+ 💵 Check” on that stop (or 💵 Checks → “+ Add check”) and take a clear photo of the check.',
         'The app reads the amount, check number, payer and bank. Look it over — tap ✎ to fix anything. “⚠ Needs review” means something is missing.',
         'The check stays in 💵 Checks until the dispatcher taps “✅ Deposited” at the bank.',
         '📚 All saved checks is the permanent record, with photos, totals and a CSV download.'
       ], [
-        'Cuando un cliente paga con cheque, toca “+ 💵 Cheque” en esa parada y toma una foto clara del cheque.',
+        'Cuando un cliente paga con cheque, toca “+ 💵 Cheque” en esa parada (o 💵 Cheques → “+ Agregar cheque”) y toma una foto clara del cheque.',
         'La aplicación lee el monto, el número de cheque, el pagador y el banco. Revísalo — toca ✎ para corregir. “⚠ Requiere revisión” significa que falta algo.',
         'El cheque permanece en 💵 Cheques hasta que el despachador toque “✅ Depositado” en el banco.',
         '📚 Todos los cheques guardados es el registro permanente, con fotos, totales y descarga en CSV.'

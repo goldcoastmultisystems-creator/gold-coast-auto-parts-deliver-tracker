@@ -420,6 +420,9 @@
   Object.assign(ES, { 'Ask about today\'s stops and parts, look up a part, or ask how to do something in the app. It only reads live data — it can\'t change anything.': 'Pregunta sobre las paradas y piezas de hoy, busca una pieza o pregunta cómo hacer algo en la aplicación. Solo lee datos en vivo — no puede cambiar nada.',
     'What do we need to pull today?': '¿Qué tenemos que sacar hoy?', 'Which parts are still not found?': '¿Qué piezas aún no se han encontrado?', 'Is there a Camry bumper in stock?': '¿Hay un parachoques de Camry en existencia?', 'How do I set a shelf location?': '¿Cómo pongo la ubicación en el estante?',
     "What's my next stop?": '¿Cuál es mi próxima parada?', 'Which of my parts are not loaded yet?': '¿Cuáles de mis piezas no están cargadas?', 'Who closes soonest?': '¿Quién cierra primero?', 'How do I mark a part as found?': '¿Cómo marco una pieza como encontrada?' });
+  /* add a check */
+  Object.assign(ES, { '+ Add check': '+ Agregar cheque', 'Which customer is the check from?': '¿De qué cliente es el cheque?', 'Tap a name below or type it': 'Toca un nombre abajo o escríbelo',
+    '📷 Take photo of the check': '📷 Tomar foto del cheque', 'Type or tap the customer name first.': 'Primero escribe o toca el nombre del cliente.' });
   /* sales tax certificates page */
   Object.assign(ES, { 'Sales Tax Certificates': 'Certificados de impuesto sobre ventas', '＋ Add customer': '＋ Agregar cliente', '📋 Paste from sheet': '📋 Pegar desde la hoja',
     'Add customer': 'Agregar cliente', 'Edit customer': 'Editar cliente', 'Company name *': 'Nombre de la empresa *', 'Phone number': 'Teléfono', 'Status': 'Estado', 'Note': 'Nota',

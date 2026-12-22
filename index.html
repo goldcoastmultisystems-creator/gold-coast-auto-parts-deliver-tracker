@@ -601,8 +601,16 @@ footer .footer-copy { color: var(--text-soft); font-size: 11.5px; }
   <div class="modal wide">
     <h3>Checks</h3>
     <p class="modal-sub">Checks received from customers. Each one stays here — across every day — until it's marked deposited or deleted.</p>
+    <div id="addCheckBox" style="display:none; border:1px solid var(--glass-border); border-radius:12px; padding:12px; margin-bottom:10px;">
+      <label class="edit-label" for="acCustomer">Which customer is the check from?</label>
+      <input class="edit-input" id="acCustomer" list="acNames" placeholder="Tap a name below or type it" autocomplete="off">
+      <datalist id="acNames"></datalist>
+      <div id="acChips" style="display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; max-height:120px; overflow-y:auto;"></div>
+      <button class="btn btn-gold" onclick="addCheckFromModal()">📷 Take photo of the check</button>
+    </div>
     <div id="checksList"></div>
     <div class="modal-actions">
+      <button class="btn btn-gold" style="margin-right:auto;" onclick="toggleAddCheck()">+ Add check</button>
       <button class="btn btn-ghost" onclick="closeChecksModal()">Close</button>
       <button class="btn btn-navy" onclick="openRecordsModal('checks')">📚 All saved checks</button>
     </div>
@@ -1858,6 +1866,7 @@ function completedStopsHtml(done) {
     (showCompletedStops ? done.map(function(s) {
       return '<div class="team-row" style="opacity:.85;"><div style="flex:1 1 220px;"><span class="tname">' + escapeHtml(s.loc || 'Stop') + '</span>' +
         '<div style="font-size:11.5px; color:var(--text-soft);">' + escapeHtml(TYPE_LABELS[s.type] || '') + (s.so ? ' • SO# ' + escapeHtml(s.so) : '') + (s.assignedTo ? ' • ' + escapeHtml(s.assignedTo) : '') + (s.updatedBy ? ' • completed by ' + escapeHtml(s.updatedBy) : '') + (s.updatedAt ? ' at ' + escapeHtml(s.updatedAt) : '') + '</div></div>' +
+        '<button class="btn btn-ghost btn-sm" onclick="addCheck(\'' + s.id + '\')" title="Photograph a check from this customer">+ 💵 Check</button>' +
         '<button class="btn btn-ghost btn-sm" onclick="setStatus(\'' + s.id + '\',\'pending\')" title="Put it back on the list">↩ Reopen</button></div>';
     }).join('') : '') + '</div>';
 }
@@ -2651,8 +2660,31 @@ function closeVideoModal() {
 
 /* ---------- CHECKS (payments received by check, held until deposited) ---------- */
 var CHECK_READ_ENDPOINT = '/.netlify/functions/read-check';
-var checkTargetStopId = null;
+var checkTargetStopId = null, checkNewCustomer = '';
 var editingCheckIds = {};
+/* Add a check from the Checks window: works after a stop is completed, and for customers who are not on today's list. */
+function toggleAddCheck(show) {
+  var box = document.getElementById('addCheckBox');
+  var open = typeof show === 'boolean' ? show : box.style.display === 'none';
+  box.style.display = open ? '' : 'none';
+  if (!open) return;
+  document.getElementById('acCustomer').value = '';
+  var seen = {}, today = [], all = [];
+  function add(list, name) { var n = String(name || '').trim(), k = n.toLowerCase(); if (n && !seen[k]) { seen[k] = 1; list.push(n); } }
+  currentDay.stops.forEach(function(s) { if (s.type !== 'pickup' && s.type !== 'deposit') add(today, s.loc); });
+  Object.keys(days).sort().reverse().forEach(function(k) { (days[k].stops || []).forEach(function(s) { if (s.type !== 'pickup' && s.type !== 'deposit') add(all, s.loc); }); });
+  document.getElementById('acNames').innerHTML = today.concat(all).map(function(n) { return '<option value="' + escapeHtml(n) + '"></option>'; }).join('');
+  var chips = document.getElementById('acChips');
+  chips.innerHTML = today.map(function(n) { return '<button type="button" class="btn btn-ghost btn-sm">' + escapeHtml(n) + '</button>'; }).join('');
+  Array.prototype.forEach.call(chips.children, function(b) { b.onclick = function() { document.getElementById('acCustomer').value = b.textContent; }; });
+}
+function addCheckFromModal() {
+  var name = document.getElementById('acCustomer').value.replace(/\s+/g, ' ').trim();
+  if (!name) { showToast('Type or tap the customer name first.', 'red'); return; }
+  var s = currentDay.stops.find(function(x) { return String(x.loc || '').trim().toLowerCase() === name.toLowerCase(); });
+  checkNewCustomer = s ? '' : name;
+  addCheck(s ? s.id : 'new');
+}
 function addCheck(stopId) {
   checkTargetStopId = stopId;
   document.getElementById('checkFileInput').click();
@@ -2674,6 +2706,14 @@ document.addEventListener('DOMContentLoaded', function() {
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         var dataUrl = canvas.toDataURL('image/jpeg', 0.85);
         var s = currentDay.stops.find(function(x) { return x.id === stopId; });
+        if (!s && stopId === 'new' && checkNewCustomer) {
+          /* not on today's list: keep the check on its own completed entry, made only once there is a photo */
+          s = { id: uid(), loc: checkNewCustomer, addr: '', type: 'stop', assignedTo: '', so: '', part: '', mop: 'Check', notes: 'Check received — not a delivery stop',
+            status: 'completed', photos: [], videos: [], chat: [], createdAt: nowTimeStr(), updatedAt: nowTimeStr(), updatedBy: (session && session.name) || settings.driverName || 'Someone' };
+          currentDay.stops.push(s);
+          stopId = s.id;
+          checkNewCustomer = '';
+        }
         if (!s) return;
         s.checks = s.checks || [];
         var entry = {
@@ -2689,6 +2729,7 @@ document.addEventListener('DOMContentLoaded', function() {
         saveCheckRecord(todayKey(), s, entry, true);
         addActivity('Check Received', s.loc + ' — photo captured, reading details…');
         renderAll();
+        refreshOpenChecksWindow();
         readCheck(stopId, entry.id, dataUrl);
       };
       img.src = ev.target.result;
@@ -2722,12 +2763,13 @@ function readCheck(stopId, checkId, dataUrl) {
       saveDays(days);
       saveCheckRecord(todayKey(), s, c);
       renderAll();
+      refreshOpenChecksWindow();
     })
     .catch(function(e) {
       console.error('readCheck failed', e);
       var s = currentDay.stops.find(function(x) { return x.id === stopId; });
       var c = s && (s.checks || []).find(function(x) { return x.id === checkId; });
-      if (c) { c.status = 'pending'; c.needsReview = true; saveDays(days); saveCheckRecord(todayKey(), s, c); renderAll(); }
+      if (c) { c.status = 'pending'; c.needsReview = true; saveDays(days); saveCheckRecord(todayKey(), s, c); renderAll(); refreshOpenChecksWindow(); }
     });
 }
 function collectOpenChecks() {
@@ -2748,8 +2790,14 @@ function updateChecksBadge() {
   var n = (!olderLoaded && openChecksFromRecords != null) ? Math.max(openChecksFromRecords, collectOpenChecks().length) : collectOpenChecks().length;
   btn.textContent = '💵 Checks' + (n ? ' (' + n + ')' : '');
 }
+function refreshOpenChecksWindow() {
+  if (!document.getElementById('checksModal').classList.contains('open') || Object.keys(editingCheckIds).length) return;
+  document.getElementById('addCheckBox').style.display = 'none';
+  renderChecksList();
+}
 function openChecksModal() {
   document.getElementById('checksModal').classList.add('open');
+  toggleAddCheck(false);
   renderWithOlderDays(renderChecksList);
 }
 function closeChecksModal() { document.getElementById('checksModal').classList.remove('open'); }
